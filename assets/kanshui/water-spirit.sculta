@@ -1,0 +1,20 @@
+# A back-facing silhouette. The robe widens into the surface of the water.
+units("m")
+_angles = [2*pi*i/48 for i in range(48)]
+_folds = [((1+0.09*sin(11*a)+0.045*sin(17*a))*cos(a),(1+0.09*sin(11*a)+0.045*sin(17*a))*sin(a)) for a in _angles]
+def robe(z,w,d,x=0) = (z,[(x+w*u,d*v) for (u,v) in _folds])
+skirt = loft([robe(-0.05,0.78,0.52,-0.24),robe(0.1,0.56,0.39,-0.16),robe(0.45,0.36,0.24,-0.05),robe(0.82,0.215,0.17),robe(1.12,0.143,0.113),robe(1.27,0.155,0.133)],segs=48)
+coat = loft([robe(1.01,0.19,0.15),robe(1.15,0.15,0.126),robe(1.43,0.248,0.135),robe(1.52,0.187,0.118),robe(1.58,0.073,0.072)],segs=48)
+belt = loft([robe(1.07,0.19,0.15),robe(1.16,0.176,0.145)],segs=32)
+def sleeve(s) = loft([robe(0.49,0.045,0.032,s*0.63),robe(0.64,0.14,0.092,s*0.53),robe(1.04,0.208,0.147,s*0.46),robe(1.22,0.188,0.14,s*0.394),robe(1.42,0.125,0.113,s*0.228),robe(1.49,0.064,0.08,s*0.179)],segs=32)
+left = sleeve(-1)
+right = sleeve(1)
+neck = cyl(0.067,0.18,at=(0,0,1.59))
+head = sphere(0.113,segs=24) | scale(0.92,1.07,1.26) | move(0,0.008,1.72)
+hair = sphere(0.116,segs=24) | scale(0.97,1.08,0.98) | move(0,-0.02,1.78)
+topknot = sphere(0.076,segs=16) | scale(0.93,0.99,1.17) | move(0,-0.05,1.92)
+pin = tube([(-0.125,-0.05,1.855),(0.15,-0.05,1.895)],r=0.009)
+tresses = loft([(0.76,[(-0.31+0.02*cos(a),-0.23+0.012*sin(a)) for a in _angles]),(1.26,[(-0.077+0.085*cos(a),-0.133+0.038*sin(a)) for a in _angles]),(1.67,[(0.091*cos(a),-0.092+0.055*sin(a)) for a in _angles]),(1.78,[(0.1*cos(a),-0.062+0.066*sin(a)) for a in _angles])],segs=24)
+def ribbon(t,s) = (s*(0.15+0.92*t),-0.12-0.09*sin(8*t),1.17-t*0.79+0.105*sin(6*t+s))
+silk = tube([ribbon(i/24,1) for i in range(25)],r=0.019)
+sash = tube([ribbon(i/24,-1) for i in range(25)],r=0.013)

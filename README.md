@@ -1,8 +1,8 @@
-# 玄鉴仙族 · 坎水六法
+# 玄鉴仙族 · 水德五道
 
-首页进入坎水山水。点击溪上翁、入坎窞、浩瀚海、长云暗、恨江去或位从险，观看约八秒的神通演出，随后停留在持续变化的余韵中。支持暂停、重播和直接切换，按 Esc 返回六法。开启系统「减少动态效果」时默认展示定格画面。
+首页从坎水的月夜峡江入境。顶部可切换府水雪湖、合水天海、牝水幽谷和渌水荷塘。五个道统按典籍顺序共收录 24 道神通。点击法名观看约八秒的演出，随后停留在持续变化的余韵中。支持暂停、重播和直接切换，按 Esc 返回当前道统。开启系统「减少动态效果」时默认展示定格画面。
 
-右上角「查阅典籍」打开原有资料库，收卷后继续观想。「神通记载」区分已有资料与画面演绎。孤舟模型源文件在 `assets/kanshui/boat.sculta`，运行时使用 `public/models/kanshui-boat.glb`。
+右上角「查阅典籍」打开当前道统与所选神通，收卷后继续观想。「神通记载」区分已有资料与画面演绎。孤舟、双桅帆船与水形法身的模型源文件在 `assets/kanshui/`，运行时使用 `public/models/` 中的 GLB。
 
 ## 典籍 · 三千大道观想图
 
@@ -23,7 +23,7 @@ npm run dev
 npm run build
 ```
 
-运行 `npm test` 检查神通记载、演出进度、孤舟模型和原有模型的几何及资源释放。
+运行 `npm test` 检查神通记载、演出进度、模型几何和资源释放。
 
 ## 内容说明
 
@@ -37,5 +37,5 @@ npm run build
 - [玄鉴仙族 Wiki · 道统丨神通丨仙基](https://9433.com.cn/wiki/道统丨神通丨仙基)
 - [玄鉴仙族 Wiki · 修为体系](https://9433.com.cn/wiki/修为体系)
 - [起点中文网 · 玄鉴仙族](https://www.qidian.com/book/1035420986)
-- 题字使用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 字体子集，「窞」使用 [霞鹜文楷 TC](https://github.com/lxgw/LxgwWenkaiTC)。授权文件随字体存放在 `public/fonts/`。
+- 题字使用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 字体子集，「窞」「谿」「臟」使用 [霞鹜文楷 TC](https://github.com/lxgw/LxgwWenkaiTC)。授权文件随字体存放在 `public/fonts/`。
 - 页面正文与典籍使用本地 [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto+Serif+SC) 和 [DM Mono](https://fonts.google.com/specimen/DM+Mono) 字体子集。新增文字缺少相应字形时，浏览器会使用系统字体。

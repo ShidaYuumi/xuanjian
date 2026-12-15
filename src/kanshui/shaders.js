@@ -29,8 +29,8 @@ export const worldVertex = /* glsl */`
 `;
 
 export const mountainFragment = /* glsl */`
-  uniform vec3 uColor, uFog;
-  uniform float uStorm;
+  uniform vec3 uColor, uFog, uLightDir;
+  uniform float uStorm, uSnow;
   varying vec3 vWorld, vNormal;
   ${noise}
   void main() {
@@ -41,12 +41,18 @@ export const mountainFragment = /* glsl */`
     float vein = fbm(cliff * vec2(3.8, 0.6) + n * 6.);
     float wash = smoothstep(0.37, 0.67, vein);
     float strokes = noise(cliff * vec2(37., 5.) + vein * 18.0);
-    vec3 moonDir = normalize(vec3(2.5, 24.5, -100.) - vWorld);
+    vec3 moonDir = normalize(uLightDir - vWorld);
     float light = 0.26 + max(0.0, dot(normal, moonDir)) * 0.84;
     vec3 rock = uColor * light * (0.14 + n * 0.72 + wash * 1.4 + strokes * 0.45);
     float rim = pow(1. - clamp(dot(normalize(cameraPosition - vWorld), normal), 0., 1.), 3.);
     rock += vec3(0.049, 0.092, 0.075) * rim * light * wash;
     rock += vec3(0.022, 0.043, 0.035) * smoothstep(0.48, 0.87, normal.y) * n * strokes;
+    if (uSnow > 0.) {
+      float snowline = smoothstep(2., 12., vWorld.y + n * 6.);
+      float snow = smoothstep(0.39, 0.79, normal.y * 0.5 + snowline * 0.47 + vein * 0.47 - 0.1);
+      vec3 frost = mix(vec3(0.24, 0.33, 0.52), vec3(1.2, 0.79, 0.62), smoothstep(0.36, 0.96, light));
+      rock = mix(rock, frost * (0.46 + vein * 0.34 + strokes * 0.21), snow * uSnow);
+    }
     float distanceFog = 1. - exp(-pow(distanceToEye * 0.0096, 2.2));
     float groundFog = exp(-max(vWorld.y, 0.) * 0.49) * (0.08 + n * 0.25);
     vec3 color = mix(rock, uFog * (0.62 + 0.86 * distanceFog), clamp(distanceFog + groundFog, 0., 0.98));
@@ -58,8 +64,9 @@ export const mountainFragment = /* glsl */`
 `;
 
 export const skyFragment = /* glsl */`
-  uniform float uTime, uStorm;
-  uniform vec3 uMoon;
+  uniform float uTime, uStorm, uRadius;
+  uniform int uSky;
+  uniform vec3 uMoon, uHorizon, uZenith, uSun;
   varying vec3 vWorld;
   ${noise}
   void main() {
@@ -75,6 +82,46 @@ export const skyFragment = /* glsl */`
     color += vec3(0.05, 0.115, 0.147) * exp(-lunar * 4.4) * (0.2 + 2. * strands);
     color += vec3(0.68, 0.62, 0.37) * exp(-lunar * 17.) * (1. - density * 0.55);
     color += vec3(0.17, 0.24, 0.21) * density * (1. - density) * strands * (1. - altitude);
+    if (uSky != 0) {
+      vec3 sunDir = normalize(uMoon - cameraPosition);
+      vec2 s = d.xy - sunDir.xy;
+      float h = max(0., d.y);
+      float distance = length(s);
+      float sun = 1. - smoothstep(uRadius - 0.001, uRadius + 0.001, distance);
+      float skyHeight = uSky == 4 ? 0.32 : 0.42;
+      vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(-0.045, skyHeight, h), 0.57));
+      vec2 uv = d.xz / (h + 0.14) * vec2(1.3, 1.8) + vec2(uTime * 0.012, 0.);
+      if (uSky == 1 || uSky == 4) uv *= vec2(0.8, 1.72);
+      float fold = fbm(uv + vec2(1.2 * strands, 0.13 * cloud));
+      float billow = fbm(uv * 2.2 + 1.7 * fold + uTime * 0.007);
+      float grain = noise(uv * 28. + 7. * billow);
+      float bank = smoothstep(0.29, 0.72, 0.56 * fold + 0.34 * billow + 0.18 * strands + grain * 0.04);
+      float opening = smoothstep(0.018, 0.38, distance);
+      float veil = bank * (0.22 + opening * 0.73) * smoothstep(0., 0.08, h);
+      vec3 shadow = mix(uHorizon * 0.43, uZenith * 0.54, smoothstep(0.01, 0.25, h));
+      color = mix(sky, shadow * (0.3 + billow), veil);
+      float lining = pow(1. - abs(2. * bank - 1.), 3.) * (0.15 + billow + grain * 0.23);
+      float air = exp(-distance * 6.) * (0.55 + 0.65 * lining) + exp(-distance * 24.) * 0.72;
+      color += uSun * (air * (1. - 0.7 * veil) + lining * 0.28 * (1. - opening * 0.93));
+      if (uSky == 3) {
+        float eclipse = smoothstep(uRadius - 0.001, uRadius + 0.001, length(s - vec2(0.014, 0.012)));
+        sun *= eclipse;
+        color *= 0.51;
+      }
+      if (uSky == 2) {
+        float angle = atan(s.x, -s.y);
+        float rays = noise(vec2(angle * 5., uTime * 0.025)) + noise(vec2(angle * 18., uTime * 0.014)) * 0.28;
+        color += uSun * pow(rays * 0.8, 3.) * 0.69 * (1. - opening) * smoothstep(0., 0.09, -s.y);
+        color *= 0.92 - bank * 0.23;
+        sun *= 0.24;
+      }
+      float silk = fbm(vec2(d.x * 12. + uTime * 0.023, d.y * 112.) + fold * 1.2);
+      vec3 disc = mix(uSun * 2.6, vec3(3.1, 2.4, 1.63), smoothstep(-uRadius, uRadius, s.y));
+      if (uSky == 3) disc = vec3(1.68, 2.55, 3.3);
+      if (uSky == 4) disc = mix(vec3(2.3, 0.39, 0.081), vec3(3.8, 1.8, 0.65), smoothstep(-uRadius, uRadius, s.y));
+      color = mix(color, disc, sun * (1. - 0.66 * smoothstep(0.51, 0.77, silk)));
+      color += uSun * exp(-abs(s.y) * 17.) * (1. - opening) * silk * 0.43;
+    }
     vec3 darkClouds = mix(vec3(0.103, 0.14, 0.17), vec3(0.003, 0.006, 0.016), density);
     color = mix(color, darkClouds * (1.15 - altitude), uStorm);
     gl_FragColor = vec4(color, 1.0);
@@ -99,8 +146,10 @@ export const waterVertex = /* glsl */`
 
 export const waterFragment = /* glsl */`
   uniform sampler2D tDiffuse;
-  uniform vec3 uLamp, uFocus;
-  uniform float uLight, uLift;
+  uniform vec3 uLamp, uFocus, uGlint, uWater;
+  uniform float uLight, uLift, uPath, uFrost, uTide;
+  uniform int uSky;
+  uniform vec3 uSail;
   uniform float uTime, uSea, uStill, uAbyss, uStorm;
   varying vec4 vReflect;
   varying vec3 vWorld;
@@ -120,9 +169,36 @@ export const waterFragment = /* glsl */`
     float distanceToEye = length(vWorld - cameraPosition);
     vec3 water = mix(vec3(0.005, 0.022, 0.039), reflection * vec3(0.43, 0.70, 0.75), smoothstep(0., 38., distanceToEye) * 0.55 + 0.32);
     float glints = smoothstep(0.44, 0.74, ripple);
-    float moonPath = exp(-abs(p.x - 0.28) * 1.35) * (1. - uStorm) * (1. - uStill);
-    water += vec3(0.27, 0.55, 0.6) * glints * (0.085 + moonPath * 1.25);
-    water += vec3(0.055, 0.083, 0.084) * moonPath * max(0.0, ripple + 0.15);
+    float moonPath = exp(-abs(p.x - uPath * distanceToEye) * 1.35) * (1. - uStorm) * (1. - uStill);
+    water += uGlint * glints * (0.085 + moonPath * 1.25);
+    water += uGlint * 0.16 * moonPath * max(0.0, ripple + 0.15);
+    if (uSky != 0) {
+      float lit = exp(-abs(p.x - uPath * distanceToEye + ripple * 1.53) * 0.64);
+      float sunTrail = smoothstep(0.07, 0.64, ripple + n * 0.28) * lit;
+      water = mix(water, water * (0.48 + 0.6 * uWater) + uWater * 0.12, 0.63);
+      water += uGlint * (0.1 * lit + 0.88 * sunTrail) * smoothstep(6., 28., distanceToEye) * (1. - uStorm);
+      if (uSky == 3) {
+        float caustics = pow(1. - abs(2. * fbm(p * 1.24 + n + uTime * 0.15) - 1.), 8.);
+        water += vec3(0.003, 0.33, 0.26) * exp(-radius * 0.21) * (0.38 + caustics * 0.72);
+      }
+    }
+    if (uTide > 0.) {
+      float surf = sin(p.y * 1.44 - uTime * 1.38 + n * 5. + sin(p.x * 0.58) * 0.6);
+      float swell = sin(p.y * 1.08 - uTime * 0.95 + n * 2. + sin(p.x * 0.43 + uTime * 0.44));
+      float crest = smoothstep(0.74, 1., swell + chop * 0.26);
+      water *= 1. + uTide * (0.18 * swell + 0.13 * surf);
+      water += vec3(0.08, 0.38, 0.59) * crest * smoothstep(0.47, 0.9, n + chop * 0.57) * uTide;
+      vec2 boat = p - uSail.xz;
+      float wake = abs(abs(boat.y) + boat.x * 0.28 - 0.63 + chop * 0.42);
+      float spray = (0.4 + n) * exp(-wake * 3.8) * (0.38 + smoothstep(0.31, 0.67, grain + n));
+      water += vec3(0.45, 0.72, 0.78) * spray * exp(-length(boat) * 0.18) * uSail.y;
+      water = mix(water, vec3(0.18, 0.36, 0.43), smoothstep(75., 190., distanceToEye) * 0.68);
+    }
+    if (uFrost > 0.) {
+      float cracks = pow(1. - abs(sin(fbm(p * 0.69) * 23.)), 16.);
+      float edge = smoothstep(-1.5, 1.5, 26. * uFrost - radius + n * 3.);
+      water = mix(water, vec3(0.36, 0.74, 1.) * (0.16 + n * n + cracks * 0.48), edge * 0.84);
+    }
     vec2 lamp = p - uLamp.xz;
     float wake = sin(length(lamp * vec2(0.85, 1.)) * 9. - 2. * uTime + n);
     float bearing = (cameraPosition.x - uLamp.x) / (cameraPosition.z - uLamp.z);
@@ -140,7 +216,7 @@ export const waterFragment = /* glsl */`
       float shine = sin(pool * 14. - uTime * 3.8 + n * 4.);
       water += vec3(0.72, 0.31, 0.054) * (0.17 + max(0., shine + ripple - 0.35)) * exp(-pool * 0.6) * uLift;
     }
-    water = mix(water, vec3(0.09, 0.21, 0.24), smoothstep(32.0, 120.0, distanceToEye) * 0.7);
+    water = mix(water, uWater, smoothstep(32.0, 120.0, distanceToEye) * 0.7);
     water *= 1.0 - 0.5 * uStorm;
     gl_FragColor = vec4(water, 1.0);
     #include <tonemapping_fragment>

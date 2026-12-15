@@ -1,19 +1,65 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { Box3, Vector3 } from 'three';
+import { Box3, Scene, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { kanshui, spells, spellProgress } from '../src/kanshui/spells.js';
+import { allDao } from '../src/data.js';
+import { waterDaos, spellProgress } from '../src/kanshui/spells.js';
 import { mountainGeometry, disposeObjects } from '../src/kanshui/world.js';
+import { createSpellEffect } from '../src/kanshui/effects.js';
+import { cavern, hangingBoughs, moonBridge, ridge, snowPavilion } from '../src/kanshui/landmarks.js';
+import { compactThumbnail } from '../src/models/core/compact.js';
 
-test('all six performances link to the existing Kanshui records', () => {
-  assert.equal(spells.length, 6);
-  assert.equal(new Set(spells.map(spell => spell.index)).size, 6);
-  for (const spell of spells) {
-    assert.ok(kanshui.spells.some(record => record.name === spell.name && record.description === spell.description));
-    assert.ok(spell.verse && spell.interpretation);
+test('the five water traditions preserve all 24 archive records in order', () => {
+  assert.deepEqual(waterDaos.map(dao => dao.name), ['坎水', '府水', '合水', '牝水', '渌水']);
+  assert.deepEqual(waterDaos.map(dao => dao.spells.length), [6, 4, 5, 4, 5]);
+  for (const dao of waterDaos) {
+    const source = allDao.find(record => record.id === dao.id);
+    assert.equal(dao.inscription.length, 2);
+    for (const [i, spell] of dao.spells.entries()) {
+      const { index, verse, motif, interpretation, ...record } = spell;
+      assert.equal(index, i);
+      assert.deepEqual(record, source.spells[i]);
+      assert.ok(verse && motif && interpretation);
+    }
   }
-  assert.match(spells[0].interpretation, /艺术演绎/);
+  assert.match(waterDaos[0].spells[0].interpretation, /艺术演绎/);
+});
+
+test('new water performances animate at both aspect ratios and release their resources on switch', async () => {
+  const file = await readFile(new URL('../public/models/water-spirit.glb', import.meta.url));
+  const { scene: figure } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+  const size = new Box3().setFromObject(figure).getSize(new Vector3());
+  assert.ok(size.y > 2 && size.y < 2.1 && size.z < 1.2);
+  const scene = new Scene();
+  const world = { addSpirit: (_, mesh) => mesh.geometry.copy(figure.getObjectByName('skirt').geometry) };
+  for (const { name } of waterDaos.slice(1).flatMap(dao => dao.spells)) {
+    const effect = createSpellEffect(scene, name, 1, world);
+    const resources = new Set();
+    for (const time of [0, 1.5, 3, 8, 90]) {
+      effect.update(time, spellProgress(time), { aspect: time === 8 ? 0.45 : 1.6 });
+      scene.updateMatrixWorld(true);
+      effect.group.traverse(node => {
+        assert.ok(node.matrixWorld.elements.every(Number.isFinite), name);
+        if (!node.geometry) return;
+        for (const attribute of Object.values(node.geometry.attributes)) {
+          assert.ok(attribute.array.every(Number.isFinite), name);
+        }
+        if (node.isInstancedMesh) {
+          assert.ok(node.instanceMatrix.array.every(Number.isFinite), name);
+          resources.add(node);
+        }
+        resources.add(node.material);
+        resources.add(node.geometry);
+      });
+    }
+    assert.ok(resources.size > 0, name);
+    for (const resource of resources) resource.addEventListener('dispose', () => assert.ok(resources.delete(resource), name));
+    effect.dispose();
+    assert.equal(scene.children.length, 0, name);
+    assert.equal(resources.size, 0, name);
+  }
+  disposeObjects(figure);
 });
 
 test('the performance moves from entrance to a stable, bounded aftermath', () => {
@@ -58,4 +104,19 @@ test('the Sculta boat GLB loads with all parts and the correct upright axis', as
   assert.ok(size.y > 1.4 && size.y < 1.7);
   assert.ok(size.z < 1.2);
   disposeObjects(gltf.scene);
+});
+
+test('the sea junk keeps its sails above the waterline after batching and the scenery has finite bounds', async () => {
+  const file = await readFile(new URL('../public/models/sea-junk.glb', import.meta.url));
+  const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+  const ship = compactThumbnail(scene);
+  const byMaterial = name => new Box3().setFromObject(ship.children.find(part => part.material.name === name));
+  const hull = byMaterial('lacquer'), sails = byMaterial('vermilion');
+  assert.ok(hull.min.y < 0 && hull.max.y > 0);
+  assert.ok(sails.min.y > 0 && sails.max.y > 6 && sails.min.x < 0 && sails.max.x > 0);
+  for (const item of [ship, ridge(0), ridge(1), snowPavilion(), cavern(), moonBridge(), hangingBoughs(true)]) {
+    const size = new Box3().setFromObject(item).getSize(new Vector3());
+    assert.ok(size.toArray().every(n => Number.isFinite(n) && n > 0));
+    disposeObjects(item);
+  }
 });

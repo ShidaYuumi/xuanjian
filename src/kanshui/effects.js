@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ease, random } from './spells.js';
 import { makeMountain, makeParticles, glowTexture, disposeObjects } from './world.js';
+import { waterEffects } from './waterEffects.js';
 import {
   worldVertex, waveVertex, riverVertex, streamFragment, mistFragment, abyssFragment,
   moonDropFragment, filamentVertex, filamentFragment,
@@ -246,14 +247,27 @@ function makeGorge(group, pixelRatio) {
   };
 }
 
-export function createSpellEffect(scene, index, pixelRatio) {
+const builders = {
+  溪上翁: makeFishing, 入坎窞: makeAbyss, 浩瀚海: makeSea,
+  长云暗: makeStorm, 恨江去: makeRiver, 位从险: makeGorge,
+  ...waterEffects,
+};
+
+const cameraMoves = {
+  合黎渊: { rise: 6, tilt: -2.8 }, 宿穷冬: { rise: 3, tilt: 0 },
+  广浚湖: { rise: 2.2, tilt: 3.9 }, 归流处: { tilt: 7.8 }, 诸合还: { tilt: 6 },
+  妖渎河: { rise: 3, tilt: 2 }, 往生泉: { rise: 5.5, tilt: -1 },
+  参玄臟: { tilt: 5 }, 丑癸藏: { rise: 2.8, tilt: -0.3 }, 洗劫露: { rise: 2, tilt: 3 },
+};
+
+export function createSpellEffect(scene, name, pixelRatio, world) {
   const group = new THREE.Group();
-  group.name = `kanshui-spell-${index}`;
+  group.name = name;
+  if (waterEffects[name]) group.position.z = -10;
   scene.add(group);
-  const builders = [makeFishing, makeAbyss, makeSea, makeStorm, makeRiver, makeGorge];
   try {
-    const update = builders[index](group, pixelRatio);
-    return { group, update, dispose: () => disposeObjects(group) };
+    const update = builders[name](group, pixelRatio, world);
+    return { group, update, ...cameraMoves[name], dispose: () => disposeObjects(group) };
   } catch (error) {
     disposeObjects(group);
     throw error;

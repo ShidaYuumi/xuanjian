@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { random } from './spells.js';
 import { flyingBirds, hilltopPagoda, pineTexture } from './landscape.js';
+import { createScenery } from './scenery.js';
 import {
   worldVertex, mountainFragment, skyFragment, waterVertex, waterFragment,
   mistFragment, particleVertex, particleFragment,
@@ -63,7 +65,9 @@ export function makeMountain(seed, width, height, depth, color = '#183b40') {
     uniforms: {
       uColor: { value: new THREE.Color(color) },
       uFog: { value: new THREE.Color('#547a82') },
+      uLightDir: { value: new THREE.Vector3(2.5, 24.5, -100) },
       uStorm: { value: 0 },
+      uSnow: { value: 0 },
     },
   }));
 }
@@ -121,13 +125,28 @@ export function glowTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
+const landscapes = {
+  坎水: { skyId: 0, spread: 1, height: 1, fog: '#547a82', mist: '#9ac2b9', moon: [2.5, 24.5, 11] },
+  府水: { skyId: 1, spread: 1.38, height: 0.44, fog: '#71859f', mist: '#d0ddea', moon: [-8, 20, 8],
+    sky: ['#f6baa1', '#122238', '#ffaf6f'], water: '#324970', rock: '#1a283f' },
+  合水: { skyId: 2, spread: 1.74, height: 0.38, fog: '#3b6a81', mist: '#96c1cd', moon: [-11, 23, 9],
+    sky: ['#95c8d9', '#031b40', '#98dbff'], water: '#034859', rock: '#0b273e' },
+  牝水: { skyId: 3, spread: 0.96, height: 1.4, fog: '#425378', mist: '#8298bb', moon: [2, 21, 9],
+    sky: ['#729fbe', '#0e1437', '#7bbbea'], water: '#0b414c', rock: '#1a233b' },
+  渌水: { skyId: 4, spread: 1.33, height: 0.65, fog: '#708376', mist: '#9db6a3', moon: [9, 15, 11],
+    sky: ['#ef8859', '#12283c', '#ff6837'], water: '#154232', rock: '#123931' },
+};
+
 export function createWorld(scene, { mobile, pixelRatio, onAssetError, onAssetReady }) {
   const world = new THREE.Group();
   scene.add(world);
   let disposed = false;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(240, 40, 24), new THREE.ShaderMaterial({
     vertexShader: worldVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uStorm: { value: 0 } },
+    uniforms: {
+      uTime: { value: 0 }, uStorm: { value: 0 }, uSky: { value: 0 }, uRadius: { value: 0 },
+      uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uSun: { value: new THREE.Color() },
+    },
   }));
   world.add(sky);
 
@@ -173,7 +192,7 @@ export function createWorld(scene, { mobile, pixelRatio, onAssetError, onAssetRe
       const seed = i * 17 + (side + 2) * 42;
       const mountain = makeMountain(seed, width, height * (0.63 + random(seed) * 0.54), depth, i < 2 ? '#142a35' : '#253f4a');
       mountain.position.set(x * side + (random(seed + 1) - 0.5) * 3, 0, z);
-      mountains.push(mountain); world.add(mountain);
+      mountains.push({ mountain, x: mountain.position.x, i, side }); world.add(mountain);
       if (z < -80) return;
       const trees = new THREE.InstancedMesh(pine, new THREE.MeshBasicMaterial({
         map: pineMaps[i % 3], alphaTest: 0.26, side: THREE.DoubleSide,
@@ -209,6 +228,9 @@ export function createWorld(scene, { mobile, pixelRatio, onAssetError, onAssetRe
         tDiffuse: { value: null }, color: { value: null }, textureMatrix: { value: new THREE.Matrix4() },
         uTime: { value: 0 }, uSea: { value: 0 }, uStill: { value: 0 },
         uAbyss: { value: 0 }, uStorm: { value: 0 },
+        uPath: { value: 0 }, uGlint: { value: new THREE.Color() }, uWater: { value: new THREE.Color() },
+        uFrost: { value: 0 }, uTide: { value: 0 },
+        uSky: { value: 0 }, uSail: { value: new THREE.Vector3() },
         uLamp: { value: new THREE.Vector3() }, uLight: { value: 1 },
         uFocus: { value: new THREE.Vector3() }, uLift: { value: 0 },
       },
@@ -241,7 +263,7 @@ export function createWorld(scene, { mobile, pixelRatio, onAssetError, onAssetRe
     if (disposed) { disposeObjects(gltf.scene); return; }
     boat.add(gltf.scene);
     onAssetReady();
-  }, undefined, () => { if (!disposed) onAssetError(); });
+  }, undefined, () => { if (!disposed) onAssetError('孤舟'); });
   world.add(new THREE.HemisphereLight('#c3ded5', '#18343b', 2.2));
   const rim = new THREE.DirectionalLight('#d4e9d9', 2.6);
   rim.position.set(1, 5, -8); world.add(rim);
@@ -249,17 +271,99 @@ export function createWorld(scene, { mobile, pixelRatio, onAssetError, onAssetRe
   const fireflies = makeParticles(mobile ? 75 : 180, 0, '#c8bc83', pixelRatio);
   world.add(fireflies);
 
+  let dao, landscape, scenery, spirit;
+  function setDao(name) {
+    dao = name;
+    landscape = landscapes[dao];
+    if (scenery) disposeObjects(scenery.group);
+    scenery = createScenery(dao, pixelRatio, onAssetReady, onAssetError);
+    world.add(scenery.group);
+    const sun = landscape.sky;
+    const skyUniforms = sky.material.uniforms;
+    skyUniforms.uSky.value = landscape.skyId;
+    skyUniforms.uRadius.value = landscape.moon[2] / 236;
+    moon.visible = !sun;
+    if (sun) {
+      skyUniforms.uHorizon.value.set(sun[0]);
+      skyUniforms.uZenith.value.set(sun[1]);
+      skyUniforms.uSun.value.set(sun[2]);
+    }
+    moon.position.y = landscape.moon[1];
+    const u = water.material.uniforms;
+    u.uSky.value = landscape.skyId;
+    u.uSail.value.set(0, 0, 0);
+    if (sun) {
+      u.uGlint.value.set(sun[2]).multiplyScalar(0.9);
+      u.uWater.value.set(landscape.water);
+    } else {
+      u.uGlint.value.setRGB(0.27, 0.55, 0.6);
+      u.uWater.value.setRGB(0.09, 0.21, 0.24);
+    }
+    temple.visible = dao === '坎水';
+    for (const layer of mountains) {
+      const { mountain, x, i, side } = layer;
+      const uniforms = mountain.material.uniforms;
+      uniforms.uFog.value.set(landscape.fog);
+      uniforms.uLightDir.value = sun ? moon.position : new THREE.Vector3(2.5, 24.5, -100);
+      uniforms.uSnow.value = dao === '府水' ? 0.67 : 0;
+      uniforms.uColor.value.set(landscape.rock ?? (i < 2 ? '#142a35' : '#253f4a'));
+      const variation = random(i * 41 + side * 74 + landscape.skyId * 126);
+      mountain.rotation.y = sun ? variation * 3.1 : 0;
+      mountain.position.x = x * landscape.spread + (sun ? side * (variation - 0.5) * 4 : 0);
+      mountain.scale.x = dao === '渌水' ? 0.77 : dao === '府水' ? 1.22 : 1;
+      mountain.visible = true;
+      layer.height = landscape.height;
+      if (dao === '府水') {
+        mountain.visible = i !== 7 && i !== 9;
+        layer.height *= 0.65 + variation * 0.62;
+      } else if (dao === '合水') {
+        mountain.visible = i >= 2 && i !== 7 && i !== 9 && i !== 10 && i !== 12;
+        layer.height *= side === 1 ? 0.55 + variation * 0.96 : 0.3 + variation * 0.5;
+      } else if (dao === '渌水') {
+        layer.height *= (i <= 1 ? 0.48 : 0.52 + variation * 0.81);
+      }
+    }
+    mists.forEach(mist => mist.material.uniforms.uColor.value.set(landscape.mist));
+    fireflies.material.uniforms.uColor.value.set(dao === '牝水' ? '#71ffd2' : '#c8bc83');
+  }
+
+  // Load the shared silhouette only on first use. Each spell owns its mesh copy.
+  function addSpirit(parent, mesh) {
+    spirit ??= new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/water-spirit.glb`).then(({ scene }) => {
+      scene.updateMatrixWorld(true);
+      const parts = [];
+      scene.traverse(node => {
+        if (node.isMesh) parts.push(node.geometry.clone().applyMatrix4(node.matrixWorld));
+      });
+      const geometry = mergeGeometries(parts);
+      parts.forEach(part => part.dispose());
+      disposeObjects(scene);
+      return geometry;
+    }).catch(() => { if (!disposed) onAssetError('水形法身'); });
+    spirit.then(geometry => {
+      if (!geometry || disposed || !parent.parent) return;
+      mesh.geometry.copy(geometry);
+      onAssetReady();
+    });
+  }
+
   return {
-    boat, moon: moon.position, focus: water.material.uniforms.uFocus.value,
-    update(time, index, state, narrow, entry) {
-      const storm = index === 3 ? state.power : 0;
+    boat, moon: moon.position, focus: water.material.uniforms.uFocus.value, setDao, addSpirit,
+    update(time, spell, state, narrow, entry) {
+      const storm = ({ 长云暗: 1, 清夕雨: 0.9, 如重浊: 0.92, 佞无晨: 0.84, 诸合还: 0.78, 参玄臟: 0.52,
+        宿穷冬: 0.44, 谿谷会: 0.4, 广浚湖: 0.57, 谶在兹: 0.68, 合黎渊: 0.45, 妖渎河: 0.28, 丑癸藏: 0.65, 洗劫露: 0.28, 洞泉声: 0.37 }[spell] ?? 0) * state.power;
+      const fishing = spell === '溪上翁', abyss = spell === '入坎窞';
+      const tide = dao === '合水' ? 1 - (spell === '广准圣' ? state.power : 0) : 0;
       sky.material.uniforms.uTime.value = time;
       sky.material.uniforms.uStorm.value = storm;
-      lifted = index === 0 ? state.lift : 0;
-      moonlight = 1 - storm * 0.96 - (index === 4 ? state.power * 0.7 : 0);
-      moon.position.x = narrow ? 0 : 2.5;
-      temple.parent.position.x = narrow ? 7.25 : 10.5;
+      lifted = fishing ? state.lift : 0;
+      moonlight = 1 - storm * 0.96 - (spell === '恨江去' ? state.power * 0.7 : 0);
+      moon.position.x = narrow ? [0, 8, 8, 2, 6][landscape.skyId] : landscape.moon[0];
+      if (spell === '广浚湖' || spell === '合黎渊') moon.position.x -= (narrow ? 12 : 10) * entry;
+      if (dao === '坎水') temple.parent.position.x = narrow ? 7.25 : 10.5;
+      birds.visible = dao !== '牝水';
       birds.position.set((narrow ? 2 : 1) + Math.sin(time * 0.095) * 6, 10.5 + Math.sin(time * 0.25), -54);
+      birds.scale.setScalar(dao === '坎水' ? 1 : 1.48);
       birds.position.y += storm * 18;
       birds.children.forEach((bird, i) => {
         const flap = Math.sin(time * (2.4 + random(i)) + i) * 0.49;
@@ -268,35 +372,41 @@ export function createWorld(scene, { mobile, pixelRatio, onAssetError, onAssetRe
       });
       for (const particle of [stars, fireflies]) {
         particle.material.uniforms.uTime.value = time;
-        particle.material.uniforms.uPower.value = 1 - storm;
+        particle.material.uniforms.uPower.value = (1 - storm) * (dao === '坎水' || dao === '牝水' ? 1 : 0.15);
       }
+      const density = [0.39, 0.26, 0.2, 0.36, 0.29][landscape.skyId];
       mists.forEach((mist, i) => {
         mist.material.uniforms.uTime.value = time + i * 12;
-        mist.material.uniforms.uOpacity.value = (index === 1 ? 0.1 : 0.39) - storm * 0.17;
+        mist.material.uniforms.uOpacity.value = abyss ? 0.1 : (density - storm * 0.17) * (i < 2 && dao !== '坎水' ? 0.42 : 1);
         mist.position.x = (i % 2 - 0.5) * 16 + Math.sin(time * 0.032 + i) * 5;
       });
-      mountains.forEach((mountain, i) => {
+      mountains.forEach(({ mountain, height }, i) => {
         mountain.material.uniforms.uStorm.value = storm;
-        mountain.scale.y = 1 + (index === 1 ? state.power * (i % 4 === 0 ? 0.75 : 0.2) : 0);
+        mountain.scale.y = height + (abyss ? state.power * (i % 4 === 0 ? 0.75 : 0.2) : 0);
       });
       const u = water.material.uniforms;
-      u.uTime.value = time; u.uSea.value = index === 2 ? state.power : 0;
-      u.uStill.value = index === 0 ? state.power * (1 - state.lift * 0.4) : 0;
+      u.uTime.value = time; u.uSea.value = spell === '浩瀚海' ? state.power : tide * 0.68;
+      u.uStill.value = fishing ? state.power * (1 - state.lift * 0.4) : spell === '广准圣' || spell === '合黎渊' ? state.power : 0;
+      u.uPath.value = moon.position.x / 118;
+      u.uFrost.value = spell === '宿穷冬' ? state.lift : 0;
+      u.uTide.value = tide;
       u.uLift.value = lifted;
-      u.uAbyss.value = index === 1 ? state.power : 0; u.uStorm.value = storm;
+      u.uAbyss.value = abyss ? state.power : 0; u.uStorm.value = storm;
       boat.position.x = narrow ? -1.6 : -3.9;
-      boat.position.z = -13 + (index === 0 ? entry * (narrow ? 4 : 9) : 0);
+      boat.position.z = -13 + (fishing ? entry * (narrow ? 4 : 9) : 0);
       boat.position.y = 0.06 + Math.sin(time * 0.75) * 0.025;
       boat.rotation.z = Math.sin(time * 0.6) * 0.012;
-      const boatScale = index === 0 || index === null ? 1 : 1 - state.power;
+      const boatScale = dao !== '坎水' ? 0 : fishing || spell === null ? 1 : 1 - state.power;
       boat.scale.setScalar((narrow ? 0.73 : 1) * boatScale);
       boat.visible = boatScale > 0.01;
       lampGlow.material.opacity = 0.75 + Math.sin(time * 2.7) * 0.12;
       lantern.getWorldPosition(u.uLamp.value);
       u.uLight.value = boatScale * lampGlow.material.opacity;
+      scenery.update?.(time, spell, state, narrow, u, storm);
     },
     dispose() {
       disposed = true;
+      spirit?.then(geometry => geometry?.dispose());
       water.dispose();
       // Reflector owns its material and render target.
       water.material = null;

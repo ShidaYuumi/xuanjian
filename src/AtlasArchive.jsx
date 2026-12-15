@@ -156,10 +156,10 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
 
       {/* 顶部极简透明灵息栏 */}
       <header className="celestial-topbar">
-        <button className="archive-return" onClick={onClose} aria-label="返回坎水观想" autoFocus>
+        <button className="archive-return" onClick={onClose} aria-label={`返回${initialDao.name}观想`} autoFocus>
           <span className="brand-mark"><span>玄</span></span>
           <span className="brand-copy">
-            <strong>返回坎水</strong>
+            <strong>返回{initialDao.name}</strong>
             <small>收卷 · 继续观想</small>
           </span>
         </button>
