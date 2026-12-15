@@ -1,5 +1,7 @@
 node_modules/
 dist/
-docs/
+docs/*
+!docs/model-assets.md
 .DS_Store
 .openchamber/
+.impeccable/

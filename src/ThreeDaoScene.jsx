@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   makeGlowTexture,
-  makeGlyphTexture,
   makeSpellCategoryTexture,
   makeElementStarMesh,
   createEntranceEffect,
   createSpellTriggerEffect,
 } from './visualEffects.js';
+import { getModelDesign } from './models/modelCatalog.js';
+import { createModel, updateModel } from './models/createModel.js';
 
 const TAU = Math.PI * 2;
 const palette = {
@@ -32,18 +33,24 @@ function ring(radius, color, opacity = 0.6, tube = 0.008) {
 
 function disposeTree(root) {
   if (!root) return;
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
   root.traverse((object) => {
-    object.geometry?.dispose();
+    if (object.geometry) geometries.add(object.geometry);
     if (object.material) {
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      materials.forEach((mat) => {
+      const entries = Array.isArray(object.material) ? object.material : [object.material];
+      entries.forEach((mat) => {
         if (mat.map && mat.map !== root.userData.sharedGlow) {
-          mat.map.dispose();
+          textures.add(mat.map);
         }
-        mat.dispose();
+        materials.add(mat);
       });
     }
   });
+  textures.forEach(texture => texture.dispose());
+  materials.forEach(material => material.dispose());
+  geometries.forEach(geometry => geometry.dispose());
   root.parent?.remove(root);
 }
 
@@ -129,7 +136,9 @@ function makeDaoNode(dao, position, glowTexture) {
   const tone = new THREE.Color(palette[dao.tone] ?? dao.color);
 
   // 专属特性星体
-  const starMesh = makeElementStarMesh(dao, tone, glowTexture);
+  const model = createModel(getModelDesign(dao), { detail: 'low' });
+  const starMesh = model || makeElementStarMesh(dao, tone, glowTexture);
+  if (model) model.scale.setScalar(0.32);
   group.add(starMesh);
 
   // 点击拾取热区
@@ -138,17 +147,18 @@ function makeDaoNode(dao, position, glowTexture) {
   group.add(target);
 
   group.position.copy(position);
-  group.userData = { starMesh, target, sharedGlow: glowTexture, dao };
+  group.userData = { starMesh, model, target, sharedGlow: glowTexture, dao };
   return group;
 }
 
-// 神通节点：带有其类别专属法印（命/身/术/目/剑）
-function makeSpellNode(spell, index, position, colorHex, glowTexture) {
+// 神通节点：优先独立法相，未制作条目回退为类别法印。
+function makeSpellNode(spell, position, colorHex, glowTexture, dao) {
   const group = new THREE.Group();
   const cat = (spell.category && spell.category[0]) || '术';
 
   // 法印贴图
-  const catTexture = makeSpellCategoryTexture(cat, colorHex);
+  const model = createModel(getModelDesign(dao, spell), { detail: 'low' });
+  const catTexture = model ? null : makeSpellCategoryTexture(cat, colorHex);
   const seal = new THREE.Mesh(
     new THREE.PlaneGeometry(0.36, 0.36),
     new THREE.MeshBasicMaterial({
@@ -160,7 +170,11 @@ function makeSpellNode(spell, index, position, colorHex, glowTexture) {
     })
   );
   seal.position.z = 0.05;
-  group.add(seal);
+  if (model) {
+    seal.geometry.dispose(); seal.material.dispose();
+    model.scale.setScalar(0.23);
+    group.add(model);
+  } else group.add(seal);
 
   // 背景微光
   const glow = new THREE.Sprite(
@@ -182,7 +196,7 @@ function makeSpellNode(spell, index, position, colorHex, glowTexture) {
   group.add(target);
 
   group.position.copy(position);
-  group.userData = { seal, glow, target, sharedGlow: glowTexture, category: cat, colorHex };
+  group.userData = { seal: model ? null : seal, model, glow, target, sharedGlow: glowTexture, category: cat, colorHex };
   return group;
 }
 
@@ -219,6 +233,8 @@ export default function ThreeDaoScene({
   onChooseDao,
   onChooseSpell,
   groupName,
+  onInspectModel,
+  suspended = false,
 }) {
   const frameRef = useRef(null);
   const canvasRef = useRef(null);
@@ -227,11 +243,15 @@ export default function ThreeDaoScene({
   const runtimeRef = useRef(null);
   const callbacksRef = useRef({ onChooseDao, onChooseSpell });
   const pointerRef = useRef(null);
+  const suspendedRef = useRef(suspended);
+  suspendedRef.current = suspended;
   const [dragging, setDragging] = useState(false);
   const [supported, setSupported] = useState(true);
 
   const positions = useMemo(() => daoPositions(daos.length), [daos]);
   const spells = selected?.spells ?? [];
+  const currentSpell = spells.find(spell => spell.name === activeSpell);
+  const design = getModelDesign(selected, currentSpell);
   callbacksRef.current = { onChooseDao, onChooseSpell };
 
   useEffect(() => {
@@ -247,7 +267,7 @@ export default function ThreeDaoScene({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.6;
+    renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
@@ -263,11 +283,11 @@ export default function ThreeDaoScene({
     const stars = makeStars();
     scene.add(stars);
 
-    const ambient = new THREE.AmbientLight('#d8ede5', 1.8);
-    const key = new THREE.PointLight('#caede0', 25, 10);
+    const ambient = new THREE.HemisphereLight('#d8ede5', '#1d252e', 2.2);
+    const key = new THREE.DirectionalLight('#fff1d4', 3.5);
     key.position.set(-2, 3, 4);
-    const rim = new THREE.PointLight('#f6be82', 16, 9);
-    rim.position.set(2, -2, 2);
+    const rim = new THREE.DirectionalLight('#9dc9e6', 2.8);
+    rim.position.set(2, -1, -2);
     scene.add(ambient, key, rim);
 
     const activeEffects = [];
@@ -298,27 +318,24 @@ export default function ThreeDaoScene({
     function layoutLabels() {
       camera.updateMatrixWorld();
       field.updateWorldMatrix(true, true);
-      const place = (map, nodes, push) => {
+      const place = (map, nodes, offset) => {
         nodes.forEach((node) => {
           const key = node.userData.labelKey;
           const element = map.get(key);
           if (!element) return;
-          const point = new THREE.Vector3();
-          node.getWorldPosition(point);
+          const point = new THREE.Vector3(0, -offset, 0);
+          node.localToWorld(point);
           point.project(camera);
           const visible = point.z < 1 && point.z > -1 && Math.abs(point.x) < 0.95 && Math.abs(point.y) < 0.95;
           const sx = (point.x * 0.5 + 0.5) * runtime.width;
           const sy = (-point.y * 0.5 + 0.5) * runtime.height;
-          const dx = sx - runtime.width / 2;
-          const dy = sy - runtime.height / 2;
-          const length = Math.hypot(dx, dy) || 1;
-          element.style.transform = `translate3d(${sx + (dx / length) * push}px, ${sy + (dy / length) * push}px, 0) translate(-50%, -50%)`;
+          element.style.transform = `translate3d(${sx}px, ${sy + 6}px, 0) translate(-50%, 0)`;
           element.style.opacity = visible ? String(THREE.MathUtils.clamp(1.3 - Math.max(0, -node.position.z) * 0.45, 0.4, 1)) : '0';
           element.style.pointerEvents = visible ? '' : 'none';
         });
       };
-      place(labelRefs.current, runtime.daoNodes, 20);
-      place(spellRefs.current, runtime.spellNodes, 12);
+      place(labelRefs.current, runtime.daoNodes, 0.38);
+      place(spellRefs.current, runtime.spellNodes, 0.27);
     }
 
     function draw(time = 0) {
@@ -346,7 +363,9 @@ export default function ThreeDaoScene({
         // 驱动道统特性星体内部微自转
         runtime.daoNodes.forEach((node) => {
           const star = node.userData.starMesh;
-          if (star?.userData?.spinType === 'sword') {
+          if (node.userData.model) {
+            updateModel(node.userData.model, time * 0.001);
+          } else if (star?.userData?.spinType === 'sword') {
             star.rotation.z += delta * 0.4;
           } else if (star?.userData?.spinType === 'fire') {
             const scale = 1.1 + Math.sin(time * 0.004) * 0.1;
@@ -361,16 +380,13 @@ export default function ThreeDaoScene({
           }
         });
 
-        // 驱动神通小星微浮动
-        runtime.spellNodes.forEach((node, idx) => {
-          node.position.z = 0.65 + Math.sin(time * 0.002 + idx * 1.5) * 0.08;
-          node.userData.seal.rotation.z += delta * 0.25;
+        // Keep targets and labels stationary; only animate the artifact itself.
+        runtime.spellNodes.forEach((node) => {
+          if (node.userData.seal) node.userData.seal.rotation.z += delta * 0.25;
+          if (node.userData.model) updateModel(node.userData.model, time * 0.001);
         });
 
-        if (runtime.manifestGroup?.userData.stamp > 0) {
-          runtime.manifestGroup.userData.stamp = Math.max(0, runtime.manifestGroup.userData.stamp - delta * 1.8);
-          runtime.manifestGroup.scale.setScalar(1 + runtime.manifestGroup.userData.stamp * 0.35);
-        }
+        if (runtime.heroModel) updateModel(runtime.heroModel, time * 0.001);
       } else {
         runtime.rotation.x = runtime.targetRotation.x;
         runtime.rotation.y = runtime.targetRotation.y;
@@ -389,9 +405,12 @@ export default function ThreeDaoScene({
       runtime.width = width;
       runtime.height = height;
       camera.aspect = width / height;
-      camera.updateProjectionMatrix();
       const narrow = window.matchMedia('(max-width: 768px)').matches;
-      field.scale.setScalar(Math.min(1.15, Math.max(narrow ? 0.72 : 0.65, width / (narrow ? 560 : 780))));
+      // Fit both axes instead of cropping the left/right nodes on narrow screens.
+      const verticalFov = THREE.MathUtils.degToRad(camera.fov / 2);
+      camera.position.z = Math.max(10.5, 5.05 / (Math.tan(verticalFov) * camera.aspect));
+      camera.updateProjectionMatrix();
+      field.scale.setScalar(narrow ? 0.93 : 1);
       renderer.setSize(width, height, false);
       draw(performance.now());
     }
@@ -401,12 +420,16 @@ export default function ThreeDaoScene({
 
     const updateMotion = () => {
       runtime.motion = !motionQuery.matches;
-      renderer.setAnimationLoop(runtime.motion && !document.hidden ? draw : null);
+      if (!runtime.motion) {
+        activeEffects.splice(0).forEach(effect => effect.dispose());
+      }
+      renderer.setAnimationLoop(runtime.motion && !document.hidden && !suspendedRef.current ? draw : null);
       runtime.lastTime = 0;
       draw(performance.now());
     };
 
     motionQuery.addEventListener('change', updateMotion);
+    runtime.updateMotion = updateMotion;
     document.addEventListener('visibilitychange', updateMotion);
     updateMotion();
     resize();
@@ -422,13 +445,15 @@ export default function ThreeDaoScene({
       if (runtime.spellGroup) disposeTree(runtime.spellGroup);
       if (runtime.manifestGroup) disposeTree(runtime.manifestGroup);
       if (runtime.selectedTrace) disposeTree(runtime.selectedTrace);
-      if (runtime.selectionGroup) disposeTree(runtime.selectionGroup);
       disposeTree(heart);
       disposeTree(stars);
       glow.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
     };
   }, []);
+
+  useEffect(() => { runtimeRef.current?.updateMotion(); }, [suspended]);
 
   // 更新道统节点
   useEffect(() => {
@@ -465,7 +490,7 @@ export default function ThreeDaoScene({
       disposeTree(runtime.manifestGroup);
       runtime.manifestGroup = null;
     }
-    if (runtime.selectionGroup) disposeTree(runtime.selectionGroup);
+    runtime.activeEffects.splice(0).forEach(effect => effect.dispose());
     if (runtime.selectedTrace) {
       disposeTree(runtime.selectedTrace);
       runtime.selectedTrace = null;
@@ -479,9 +504,11 @@ export default function ThreeDaoScene({
       (node) => node.userData.target.userData.dao.id === selected.id
     );
     if (selectedNode) {
-      const effect = createEntranceEffect(selected, selectedNode.position);
-      runtime.field.add(effect.group);
-      runtime.activeEffects.push(effect);
+      if (runtime.motion) {
+        const effect = createEntranceEffect(selected, selectedNode.position);
+        runtime.field.add(effect.group);
+        runtime.activeEffects.push(effect);
+      }
 
       // 灵光丝线连向法鉴核心
       const start = selectedNode.position.clone();
@@ -498,7 +525,7 @@ export default function ThreeDaoScene({
     const group = new THREE.Group();
     group.userData.sharedGlow = runtime.glow;
     const nodes = spellPositions(spells.length).map((position, index) => {
-      const node = makeSpellNode(spells[index], index, position, colorHex, runtime.glow);
+      const node = makeSpellNode(spells[index], position, colorHex, runtime.glow, selected);
       node.userData.labelKey = spells[index].name;
       group.add(node);
 
@@ -522,27 +549,8 @@ export default function ThreeDaoScene({
       ...nodes.map((n) => n.userData.target),
     ];
 
-    // 3. 核心法鉴显化道统篆文
-    const selection = new THREE.Group();
-    const glyphTexture = makeGlyphTexture(selected.glyph, colorHex);
-    const glyph = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.96, 0.96),
-      new THREE.MeshBasicMaterial({
-        map: glyphTexture,
-        transparent: true,
-        opacity: 0.95,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    glyph.position.z = 0.16;
-    selection.add(glyph);
-
     runtime.heart.userData.faceWash.material.color.copy(color);
     runtime.heart.userData.aura.material.color.copy(color);
-    runtime.heart.add(selection);
-    selection.userData = { glyph, sharedGlow: runtime.glow };
-    runtime.selectionGroup = selection;
 
     // 高亮当前选中的道统节点
     runtime.daoNodes.forEach((node) => {
@@ -563,9 +571,7 @@ export default function ThreeDaoScene({
       runtime.manifestGroup = null;
     }
 
-    if (runtime.selectionGroup) {
-      runtime.selectionGroup.userData.glyph.material.opacity = activeSpell ? 0.22 : 0.95;
-    }
+    runtime.heroModel = null;
 
     runtime.spellNodes.forEach((node) => {
       const active = node.userData.labelKey === activeSpell;
@@ -573,37 +579,33 @@ export default function ThreeDaoScene({
       node.scale.setScalar(active ? 1.25 : 1);
     });
 
+    const manifest = new THREE.Group();
+    manifest.userData.sharedGlow = runtime.glow;
+    const spell = selected?.spells.find(item => item.name === activeSpell);
+    const model = createModel(getModelDesign(selected, spell));
+    if (model) {
+      model.scale.setScalar(0.88);
+      model.position.set(0, 0.12, 0.55);
+      manifest.add(model);
+      runtime.heroModel = model;
+    } else if (selected) {
+      const fallback = makeElementStarMesh(selected, new THREE.Color(selected.color), runtime.glow);
+      fallback.scale.setScalar(2.3);
+      fallback.position.z = 0.4;
+      manifest.add(fallback);
+    }
+
     if (activeSpell) {
       const node = runtime.spellNodes.find((item) => item.userData.labelKey === activeSpell);
       const colorHex = selected?.color || '#f6c15c';
       const category = node?.userData.category || '术';
 
       // 触发神通微观激发动画
-      if (node) {
+      if (node && runtime.motion) {
         const triggerEffect = createSpellTriggerEffect(node.position, colorHex, category);
         runtime.field.add(triggerEffect.group);
         runtime.activeEffects.push(triggerEffect);
       }
-
-      // 法鉴核心显化神通首字神印
-      const manifest = new THREE.Group();
-      const glyphTexture = makeGlyphTexture(activeSpell.slice(0, 1), colorHex);
-      const glyph = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.08, 1.08),
-        new THREE.MeshBasicMaterial({
-          map: glyphTexture,
-          transparent: true,
-          opacity: 1,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        })
-      );
-      glyph.position.z = 0.28;
-      manifest.add(glyph);
-
-      const seal = ring(0.64, colorHex, 0.85, 0.012);
-      seal.position.z = 0.24;
-      manifest.add(seal);
 
       if (node) {
         const start = new THREE.Vector3().copy(node.position);
@@ -614,15 +616,13 @@ export default function ThreeDaoScene({
         );
         manifest.add(line(arc.getPoints(36), colorHex, 0.7));
       }
-
-      manifest.userData = { stamp: runtime.motion ? 1 : 0, sharedGlow: runtime.glow };
-      manifest.scale.setScalar(runtime.motion ? 1.35 : 1);
-      runtime.field.add(manifest);
-      runtime.manifestGroup = manifest;
     }
 
+    runtime.field.add(manifest);
+    runtime.manifestGroup = manifest;
+
     runtime.draw(performance.now());
-  }, [activeSpell, selected]);
+  }, [activeSpell, selected, daos]);
 
   function onPointerDown(event) {
     if (event.button !== 0 || event.target.closest('button')) return;
@@ -731,22 +731,19 @@ export default function ThreeDaoScene({
               onClick={() => onChooseSpell(spell.name)}
               aria-label={`${spell.name}神通${activeSpell === spell.name ? '，正在观想' : ''}`}
             >
-              <b aria-hidden="true">{spell.name.slice(0, 1)}</b>
-              <em>{spell.name.slice(1)}</em>
+              <b>{spell.name}</b>
             </button>
           ))}
         </div>
       )}
-      <div className="heart-title" aria-hidden="true">
-        <span>{activeSpell ? `${selected?.name} · 神通观想` : selected?.tierLabel}</span>
+      <div className="heart-title">
+        <span>{design?.title || (activeSpell ? `${selected?.name} · 神通观想` : selected?.tierLabel)}</span>
         <strong>{activeSpell ?? selected?.name}</strong>
-        <small>
-          {activeSpell
-            ? '法印已启 · 再点可收起'
-            : spells.length
-            ? `${spells.length} 道神通 · 万象生法`
-            : '神通待考 · 道韵犹存'}
-        </small>
+        {design ? (
+          <button className="model-study-link" onClick={() => onInspectModel(selected, currentSpell)}>
+            展阅法相 <span aria-hidden="true">↗</span>
+          </button>
+        ) : <small>{spells.length} 道神通 · 法相待塑</small>}
       </div>
       <div className="scene-coordinates">
         <strong>玄鉴 · 太虚 · {groupName}</strong>
