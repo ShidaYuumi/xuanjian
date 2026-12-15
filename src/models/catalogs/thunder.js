@@ -37,6 +37,11 @@ export default [
         '在手中捏起雷暴',
       ],
       ['伐封坛', '伐封·雷坛', [s('altar', 'ink'), s('bolt', 'silver', 0, 0.35, 0.75)]],
+      [
+        '天鸣策',
+        '天鸣·雷策',
+        [s('drum','ink',0,0.1,0.65), s('bolt','silver',0,-0.15,0.8)],
+      ],
     ]
   ),
   defineDao(
@@ -49,8 +54,8 @@ export default [
         '冬雷声',
         '紫银·蓄雷池',
         [s('pool', 'violet'), s('bolts', 'silver', 0, 0.2, 0.75)],
-        '玄雷泊：筑基则气海化为雷池',
-        '本名暂无独立形貌，明确借用别称玄雷泊的雷池形象；不视作冬雷声的定论。',
+        undefined,
+        '本名暂无独立形貌，以雷池意象暂拟；玄雷泊另立条目。',
       ],
       ['春惊蛰', '春雷·萌动', [s('sprout', 'jade'), s('bolt', 'violet', 0.4, 0.25, 0.6)]],
       [
@@ -59,6 +64,11 @@ export default [
         [s('cloud', 'moon', 0, 0.5, 0.75), s('bolt', 'violet', 0, -0.1, 0.75)],
       ],
       ['斡动紫', '紫电·斡环', [s('orbit', 'violet'), s('bolts', 'silver', 0, 0, 0.7)]],
+      [
+        '玄雷泊',
+        '玄雷·霄泊',
+        [s('pool','violet',0,-0.35,0.8), s('bolts','silver',0,0.15,0.75)],
+      ],
     ]
   ),
   defineDao(
@@ -72,6 +82,11 @@ export default [
         '魔煞·化磁',
         [s('magnet', 'silver'), s('crystal', 'violet', 0, 0, 0.4), s('cloud', 'ink', 0, -0.5, 0.7)],
         '铸在魔煞中，化出元磁',
+      ],
+      [
+        '脱煞胎',
+        '脱煞·磁胎',
+        [s('vortex','ink',0,0.15,0.8), s('crystal','violet',0,-0.2,0.5)],
       ],
     ]
   ),

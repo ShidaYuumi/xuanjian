@@ -248,16 +248,19 @@ function makeGorge(group, pixelRatio) {
 }
 
 const builders = {
-  溪上翁: makeFishing, 入坎窞: makeAbyss, 浩瀚海: makeSea,
+  溪上翁: makeFishing, 入坎窞: makeAbyss, 据岭中: makeAbyss, 浩瀚海: makeSea, 泾龙王: makeSea,
   长云暗: makeStorm, 恨江去: makeRiver, 位从险: makeGorge,
   ...waterEffects,
 };
 
 const cameraMoves = {
   合黎渊: { rise: 6, tilt: -2.8 }, 宿穷冬: { rise: 3, tilt: 0 },
-  广浚湖: { rise: 2.2, tilt: 3.9 }, 归流处: { tilt: 7.8 }, 诸合还: { tilt: 6 },
+  广浚湖: { rise: 2.2, tilt: 3.9 }, 养命蛟: { rise: 2.2, tilt: 3.9 },
+  归流处: { tilt: 7.8 }, 诸合还: { tilt: 6 },
   妖渎河: { rise: 3, tilt: 2 }, 往生泉: { rise: 5.5, tilt: -1 },
-  参玄臟: { tilt: 5 }, 丑癸藏: { rise: 2.8, tilt: -0.3 }, 洗劫露: { rise: 2, tilt: 3 },
+  参玄臟: { tilt: 5 }, 照夭胎: { rise: 2.5, tilt: 2.5 },
+  丑癸藏: { rise: 2.8, tilt: -0.3 }, 洗劫露: { rise: 2, tilt: 3 },
+  天下覆: { rise: 2.5, tilt: 3 },
 };
 
 export function createSpellEffect(scene, name, pixelRatio, world) {

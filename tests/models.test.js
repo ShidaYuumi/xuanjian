@@ -12,9 +12,9 @@ const designs = [
   ...Object.values(spellDesigns).flatMap(Object.values),
 ];
 
-test('all 55 daos and 193 spells have independent, traceable designs', () => {
+test('all 55 daos and 248 spells have independent, traceable designs', () => {
   assert.equal(Object.keys(daoDesigns).length, 55);
-  assert.equal(designs.length, 248);
+  assert.equal(designs.length, 303);
   assert.equal(new Set(designs.map((design) => design.id)).size, designs.length);
   assert.equal(new Set(designs.map((design) => design.modelKey)).size, designs.length);
   for (const dao of daos) {
@@ -32,11 +32,11 @@ test('all 55 daos and 193 spells have independent, traceable designs', () => {
   }
   assert.equal(getModelDesign('未收录道统'), null);
   assert.equal(getModelDesign('太阴', '谒天门'), null);
-  assert.equal(getModelDesign('太阴', '授玄珠'), null);
+  assert.equal(getModelDesign('太阴', '夜光府'), null);
   assert.equal(getModelDesign('constructor'), null);
 });
 
-test('all 496 asset variants have finite geometry and normalized bounds; detail levels preserve identity', () => {
+test('all 606 asset variants have finite geometry and normalized bounds; detail levels preserve identity', () => {
   for (const design of designs) {
     const counts = [];
     for (const detail of ['low', 'high']) {

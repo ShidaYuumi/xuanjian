@@ -46,6 +46,11 @@ export default [
       ],
       ['勿查我', '绝算·隐形', [s('mask', 'ink'), s('veil', 'violet')], '隔绝术算，逃避推算'],
       ['地巫祝', '地祀·祝简', [s('altar', 'sand'), s('tablet', 'darkGold', 0, 0.4, 0.6)]],
+      [
+        '糜妨世',
+        '糜妨·槐荫',
+        [s('mask','sand',0,0.1,0.65), s('tree','jade',0,-0.35,0.65)],
+      ],
     ]
   ),
   defineDao(
@@ -79,6 +84,16 @@ export default [
         '细细密密的白锦，飘散如絮',
       ],
       ['白玉盘', '皎皎·玉盘', [s('mirror', 'ivory'), s('halo', 'silver')], '皎皎发亮的夺目玉盘'],
+      [
+        '玉庭将',
+        '玉庭·将身',
+        [s('avatar','jade',0,0,0.8), s('sword','silver',0.3,0.2,0.55)],
+      ],
+      [
+        '庭中卫',
+        '庭中·宿卫',
+        [s('gate','jade',0,0.15,0.7), s('armor','ivory',0,-0.3,0.6)],
+      ],
     ]
   ),
   defineDao(
@@ -141,10 +156,15 @@ export default [
         [s('book', 'gold'), s('crystals', 'silver', 0, 0.1, 0.65)],
         '能变化资粮',
       ],
+      [
+        '秘白汞',
+        '秘白·银汞',
+        [s('orb','silver',0,0.15,0.5), s('veil','ivory',0,-0.2,0.75)],
+      ],
     ]
   ),
   defineDao(
-    '执孛',
+    '执悖',
     'zhibei',
     '交分·孛星',
     [s('comet', 'gold'), s('rift', 'ink')],
@@ -170,6 +190,11 @@ export default [
         '王威·断界',
         [s('crown', 'gold', 0, 0.45, 0.6), s('rift', 'ivory'), s('grid', 'ink', 0, -0.25, 0.75)],
         '条条带带的断裂景象',
+      ],
+      [
+        '孛杀星',
+        '孛杀·杀星',
+        [s('comet','gold',0,0.15,0.85), s('stars','silver',0.25,-0.15,0.55)],
       ],
     ]
   ),
@@ -199,6 +224,21 @@ export default [
           s('banner', 'gold', 0.6, -0.15, 0.5),
         ],
         '算位布势，定移变灵',
+      ],
+      [
+        '居南衡',
+        '居南·衡位',
+        [s('balance','silver',0,0.1,0.7), s('banner','gold',0.35,-0.2,0.5)],
+      ],
+      [
+        '推曼衍',
+        '推曼·衍算',
+        [s('astrolabe','gold',0,0.15,0.75), s('grid','silver',0.2,-0.25,0.55)],
+      ],
+      [
+        '监神律',
+        '监神·律令',
+        [s('tablet','gold',0,0.05,0.7), s('eye','silver',0.25,-0.15,0.4)],
       ],
     ]
   ),

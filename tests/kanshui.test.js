@@ -10,9 +10,9 @@ import { createSpellEffect } from '../src/kanshui/effects.js';
 import { cavern, hangingBoughs, moonBridge, ridge, snowPavilion } from '../src/kanshui/landmarks.js';
 import { compactThumbnail } from '../src/models/core/compact.js';
 
-test('the five water traditions preserve all 24 archive records in order', () => {
+test('the five water traditions preserve all 30 archive records in order', () => {
   assert.deepEqual(waterDaos.map(dao => dao.name), ['坎水', '府水', '合水', '牝水', '渌水']);
-  assert.deepEqual(waterDaos.map(dao => dao.spells.length), [6, 4, 5, 4, 5]);
+  assert.deepEqual(waterDaos.map(dao => dao.spells.length), [8, 5, 6, 5, 6]);
   for (const dao of waterDaos) {
     const source = allDao.find(record => record.id === dao.id);
     assert.equal(dao.inscription.length, 2);

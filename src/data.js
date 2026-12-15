@@ -69,7 +69,7 @@ export const daoMetaConfig = {
   '玉真': { glyph: '玉', color: '#b4d1c4', tone: 'jade', element: 'wood', effectTheme: 'jade_mirror', tierLabel: '三巫 · 琼华真幻', description: '素德钟爱之所，洁白宝衣身体玉化；青玉危崖绝路难逃，白锦漫天掩人耳目。' },
   '衡祝': { glyph: '祝', color: '#deaa71', tone: 'gold', element: 'fire', effectTheme: 'crimson_tiger', tierLabel: '二祝 · 赤虎神祀', description: '神道敕祝与赤殿玄虎之象；目射血光穿破重围，血火幽域定身重伤遮蔽玄机。' },
   '全丹': { glyph: '丹', color: '#c5957d', tone: 'ember', element: 'metal', effectTheme: 'alchemy_crucible', tierLabel: '并古 · 铅汞万象', description: '铅汞孕育用器之德，一念仿造灵器神妙；神尸脱胎避死延生，强夺万派丹器妙用。' },
-  '执孛': { glyph: '孛', color: '#aba793', tone: 'earth', element: 'void', effectTheme: 'comet_omen', tierLabel: '并古 · 执阴渡阳', description: '主阴阳交分动荡天下，化独立行走幻身；借王威以破阵斩敌，分割太虚断绝气息。' },
+  '执悖': { glyph: '孛', color: '#aba793', tone: 'earth', element: 'void', effectTheme: 'comet_omen', tierLabel: '并古 · 执阴渡阳', description: '主阴阳交分动荡天下，化独立行走幻身；借王威以破阵斩敌，分割太虚断绝气息。' },
   '司天': { glyph: '天', color: '#bdc7d8', tone: 'silver', element: 'light', effectTheme: 'star_mansion', tierLabel: '并古 · 璇玑星曜', description: '度算天象玄序，听闻百里异动；丹田炼就天司雷邸，牵动修士愈众则星图神妙愈炽。' },
   '都卫': { glyph: '卫', color: '#b8a682', tone: 'earth', element: 'earth', effectTheme: 'floating_citadel', tierLabel: '并古 · 悬山溯流', description: '神道戍卫灵山异水，吐沉重白气化悬空巨山镇压封锁太虚；紫鱼人面漫天化水。' },
 
@@ -117,7 +117,7 @@ const groupMeta = {
     title: '并古诸脉',
     shortLabel: '并古',
     index: '05',
-    description: '包容上古巫祝、神道宿卫、铅汞全丹与执孛司天，各承古脉秘传。',
+    description: '包容上古巫祝、神道宿卫、铅汞全丹与执悖司天，各承古脉秘传。',
     color: '#aa9a86',
   },
   '独立': {

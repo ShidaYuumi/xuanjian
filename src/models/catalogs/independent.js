@@ -17,6 +17,11 @@ export default [
         ],
         '能汇聚虹雾，迷乱敌手',
       ],
+      [
+        '晚据川',
+        '晚据·虹川',
+        [s('rainbow','gold',0,0.2,0.85), s('mountains','jade',0,-0.3,0.7)],
+      ],
     ]
   ),
   defineDao(

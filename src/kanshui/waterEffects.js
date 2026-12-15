@@ -435,11 +435,12 @@ function purifyingDew(group, ratio) {
   };
 }
 
+// shortcut: 1608 新增神通先复用相近既有演出，待逐道定制后再替换。
 export const waterEffects = {
   朝寒雨: (group, ratio) => rainfall(group, ratio, true),
-  合黎渊: slowAbyss, 宿穷冬: deepWinter, 广浚湖: lakeDragon,
-  归流处: returningTides, 谶在兹: rainBody, 广准圣: levelWaters, 诸合还: skyRifts, 妖渎河: darkRiver,
-  佞无晨: greyDawn, 往生泉: livingSpring, 谿谷会: secretValley, 参玄臟: revealLight,
+  合黎渊: slowAbyss, 宿穷冬: deepWinter, 广浚湖: lakeDragon, 养命蛟: lakeDragon,
+  归流处: returningTides, 谶在兹: rainBody, 广准圣: levelWaters, 诸合还: skyRifts, 妖渎河: darkRiver, 雾回阴: greyDawn,
+  佞无晨: greyDawn, 往生泉: livingSpring, 谿谷会: secretValley, 参玄臟: revealLight, 照夭胎: twoSprings,
   如重浊: darkMist, 洞泉声: twoSprings, 清夕雨: (group, ratio) => rainfall(group, ratio, false),
-  丑癸藏: concealedReflection, 洗劫露: purifyingDew,
+  丑癸藏: concealedReflection, 洗劫露: purifyingDew, 天下覆: darkMist,
 };

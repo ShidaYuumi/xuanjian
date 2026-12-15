@@ -563,7 +563,7 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
 
         <footer className="footer-bar">
           <p>《玄鉴仙族》道统神通星象图谱 · 鉴中乾坤，万法归源</p>
-          <p className="footer-sub">数据依托小说原著梳理，截止第 1496 章</p>
+          <p className="footer-sub">数据依托小说原著梳理，截止第 1608 章</p>
         </footer>
       </div>
 
