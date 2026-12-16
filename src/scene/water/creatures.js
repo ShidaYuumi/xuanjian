@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { ease, random } from './spells.js';
-import { current, droplets, pool, tau } from './waterForms.js';
-import { noise } from './shaders.js';
+import { ease, random } from '../core/spells.js';
+import { current, droplets, tau } from '../core/forms.js';
+import { pool } from './forms.js';
+import { noise } from '../core/shaders.js';
 
 function horn(parent, points, radius, material) {
   const path = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));

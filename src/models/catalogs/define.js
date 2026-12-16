@@ -10,6 +10,7 @@ export const materialNames = {
   silver: '冷银',
   sun: '日金',
   moon: '月白',
+  moonLight: '月辉',
   fire: '赤焰',
   water: '碧水',
   sand: '赭土',

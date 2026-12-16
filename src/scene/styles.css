@@ -22,6 +22,22 @@
   font-display: swap;
   unicode-range: U+8C3F, U+81DF;
 }
+@font-face {
+  font-family: 'Fire Brush';
+  src: url('/fonts/ma-shan-zheng-fire.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fire Text';
+  src: url('/fonts/noto-serif-sc-fire.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fire Text';
+  src: url('/fonts/lxgw-wenkai-fire.woff2') format('woff2');
+  unicode-range: U+64ED, U+6A06, U+7074, U+71AF, U+71D4, U+9FA0;
+  font-display: swap;
+}
 
 body:has(.kanshui-app:not([hidden])) { min-width: 0; }
 .kanshui-app {
@@ -51,8 +67,8 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
 .kanshui-brand { display: flex; align-items: center; gap: 13px; font-size: 1.05rem; letter-spacing: .19em; white-space: nowrap; }
 .kanshui-brand-mark { font-family: 'Kanshui Brush', serif; display: grid; place-items: center; font-size: 1.55rem; width: 38px; height: 38px; border: 1px solid #c8b98991; color: #e1d1a6; }
 .kanshui-location { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: clamp(6px, 1.2vw, 24px); white-space: nowrap; color: #dae3db; font-size: .84rem; text-shadow: 0 1px 5px #020f1c; }
-.kanshui-location span { display: flex; align-items: center; gap: 16px; color: var(--water-gold); font-size: .76rem; letter-spacing: .21em; }
-.kanshui-location span::after { content: ''; width: 26px; height: 1px; background: #d7c28f80; }
+.kanshui-location i { width: clamp(10px, 1.8vw, 26px); height: 1px; background: #d7c28f80; }
+.kanshui-location .dao-element[aria-pressed=true] { color: var(--water-gold); box-shadow: inset 0 -1px #d7c28fa6; }
 .kanshui-location button { position: relative; min-width: 46px; min-height: 44px; letter-spacing: .16em; padding: 0 0 0 .16em; transition: color .2s; }
 .kanshui-location button:is(:hover,:focus-visible,[aria-current]) { color: #ffe3ae; }
 .kanshui-location button[aria-current]::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; transform: translateX(-50%) rotate(45deg); background: #f1d59b; box-shadow: 0 0 10px #ffcc78a3; }
@@ -69,16 +85,23 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
 .kanshui-seal { writing-mode: vertical-rl; font-size: .7rem; line-height: 1.6; letter-spacing: .18em; border: 1px solid #b9a98099; padding: 5px 1px; color: #ddc891; margin-top: 9px; text-shadow: 0 1px 4px #03151f; }
 
 .kanshui-spells { position: absolute; left: 12%; right: 12%; bottom: 15%; display: flex; justify-content: space-between; align-items: flex-end; }
+.kanshui-spells:has(> :last-child:nth-child(3)) { margin-inline: 14%; }
 .kanshui-spells:has(> :last-child:nth-child(4)) { margin-inline: 9%; }
 .kanshui-spells:has(> :last-child:nth-child(5)) { margin-inline: 4%; }
 .kanshui-spell { position: relative; width: 14%; max-width: 130px; display: flex; align-items: center; flex-direction: column; gap: min(11px, 1.1vh); padding: 6px 9px min(29px, 2.9vh); animation: surface .55s var(--ease) backwards; animation-delay: calc(var(--order) * 65ms); }
 .kanshui-spell::before { content: ''; position: absolute; inset: -8% -12% -15%; pointer-events: none; z-index: -1; background: radial-gradient(ellipse, #041925c2 0%, #04192563 35%, transparent 70%); }
-.spell-name { writing-mode: vertical-rl; font-family: 'Kanshui Brush', 'Ma Shan Zheng', serif; font-size: clamp(1.55rem, min(2.3vw, 3.45vh), 2.4rem); line-height: 1.4; letter-spacing: .18em; color: #e1e9df; transition: color 220ms, text-shadow 220ms; }
+.spell-inscription { display: flex; flex-direction: row-reverse; align-items: center; justify-content: center; font-size: clamp(1.55rem, min(2.3vw, 3.45vh), 2.4rem); height: 3.54em; white-space: nowrap; }
+.spell-name { writing-mode: vertical-rl; font-family: 'Kanshui Brush', 'Ma Shan Zheng', serif; line-height: 1.3; letter-spacing: .18em; color: #e1e9df; transition: color 220ms, text-shadow 220ms; }
+.spell-other { writing-mode: vertical-rl; font-size: clamp(.68rem, .43em, .85rem); letter-spacing: .12em; line-height: 1.2; color: #d3dcd2; }
+.spell-marks { display: flex; justify-content: center; align-items: center; height: 19px; gap: 4px; white-space: nowrap; }
 .spell-category { font-size: .67rem; color: #c7d7d0; line-height: 1.4; min-width: 19px; padding-inline: 2px; height: 19px; display: grid; place-items: center; border: 1px solid #a5c5bd4a; }
-.spell-category:empty { visibility: hidden; }
+.spell-status { font-size: .72rem; color: #e6d5af; letter-spacing: .08em; }
+[data-status="疑为下位"] .spell-name { font-size: .84em; color: #d2e1e3; }
+.kanshui-app :is([data-status="已失"], [data-status="已被夺"]) :is(.spell-name, h1, h2) { font-family: 'Kanshui Text', 'Noto Serif SC', 'Songti SC', serif; color: #b2c9cd; }
+.kanshui-app :is([data-status="已失"], [data-status="已被夺"]) .spell-name { font-size: .89em; }
 .spell-water-mark { width: 34px; height: 34px; color: #b9e3dd; filter: drop-shadow(0 2px 3px #041923); transition: color 220ms, transform 300ms var(--ease); }
 .spell-water-mark svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.48; stroke-linecap: round; stroke-linejoin: round; }
-.kanshui-spell:hover .spell-name, .kanshui-spell:focus-visible .spell-name { color: #ffdfaa; text-shadow: 0 2px 12px #081a23, 0 0 24px #d6ab6775; }
+.kanshui-app .kanshui-spell:is(:hover,:focus-visible) .spell-name { color: #ffdfaa; text-shadow: 0 2px 12px #081a23, 0 0 24px #d6ab6775; }
 .kanshui-spell:is(:hover,:focus-visible) .spell-water-mark { color: #f1ca88; transform: translateY(-4px); }
 .kanshui-spell:active .spell-water-mark { transform: scale(.92); transition-duration: .1s; }
 .spell-ripple { position: absolute; bottom: 0; left: 50%; width: 1px; height: 1px; }
@@ -103,6 +126,7 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
 .kanshui-spell-title::before, .kanshui-switch::before { content: ''; position: absolute; z-index: -1; inset: -42% -90% -40% -110%; background: radial-gradient(ellipse, #02131dc9 0%, #02131d85 38%, transparent 71%); pointer-events: none; }
 .kanshui-spell-title h1 { writing-mode: vertical-rl; font-family: 'Kanshui Brush', 'Ma Shan Zheng', serif; font-size: clamp(2.4rem, 4vw, 4.4rem); letter-spacing: .17em; font-weight: 400; margin: 0; color: #f2ead4; line-height: 1.2; text-shadow: 0 3px 18px #03101b; }
 .kanshui-spell-title p { writing-mode: vertical-rl; font-size: .73rem; letter-spacing: .2em; line-height: 2; color: #c8cfbf; margin: 4px 0 0; text-shadow: 0 2px 10px #03101b; }
+.kanshui-spell-title p.spell-status { color: #ebd4a6; }
 .kanshui-performance { position: absolute; left: 8%; bottom: 16%; pointer-events: none; }
 .performance-phase { font-size: .63rem; color: #d2c49f; letter-spacing: .25em; }
 .kanshui-performance p { font-size: .95rem; letter-spacing: .17em; color: #e6ddc8; margin: 11px 0 18px; text-shadow: 0 3px 12px #03101b; }
@@ -110,6 +134,8 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
 .performance-track i { display: block; width: 100%; height: 100%; background: #dfc48c; transform-origin: left; transition: transform 200ms linear; }
 .kanshui-switch { position: absolute; right: 38px; top: 33%; display: flex; flex-direction: column; align-items: stretch; gap: 7px; isolation: isolate; }
 .kanshui-switch button { display: flex; flex-direction: row-reverse; gap: 12px; align-items: center; min-height: 37px; font-size: .71rem; font-family: 'Kanshui Text', 'Noto Serif SC', 'Kanshui Brush', serif; letter-spacing: .16em; color: #c0d0d0; }
+.kanshui-switch small { font-size: .68rem; letter-spacing: .06em; color: #b6c9c7; }
+.kanshui-switch [data-status] small { color: #e6d5af; }
 .switch-dot { width: 4px; height: 4px; border-radius: 50%; background: #9dbbbb99; }
 .kanshui-switch button[aria-current='true'] { color: #f1dba5; }
 .kanshui-switch button[aria-current='true'] .switch-dot { background: #f0c981; box-shadow: 0 0 12px #e9ca8599; }
@@ -131,11 +157,40 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
 .kanshui-reading .reading-archive { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 25px; padding: 14px 0 0; min-height: 44px; border-top: 1px solid #a8baa02e; font-size: .82rem; color: #e7cfa1; }
 .archive-return { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; white-space: nowrap; }
 
+.kanshui-app[data-element="fire"] {
+  --water-ink: #170f16;
+  --water-paper: #fff0d6;
+  --water-gold: #ffc17d;
+  font-family: 'Kanshui Text', 'Fire Text', 'Noto Serif SC', 'Songti SC', serif;
+}
+[data-element="fire"] :is(h1, .spell-name, .kanshui-reading h2) { font-family: 'Fire Brush', 'Fire Text', serif; color: #fff1d7; }
+[data-element="fire"] :is(.kanshui-switch button, .kanshui-reading) { font-family: inherit; }
+[data-element="fire"] :is(.kanshui-location, .kanshui-intro p, .spell-category, .kanshui-controls button, .kanshui-invitation, .kanshui-reading p) { color: #f4e4cf; }
+[data-element="fire"] .kanshui-vignette { background: linear-gradient(#100611bf, transparent 24%, transparent 45%, #11081082 65%, #0e0811ed); }
+[data-element="fire"].is-manifesting .kanshui-vignette { background: linear-gradient(#100611be, transparent 24%, transparent 59%, #0e0811e6), linear-gradient(90deg,#17091088,transparent 32%,transparent 78%,#160910aa); }
+[data-element="fire"] :is(.kanshui-intro, .kanshui-spell, .kanshui-spell-title, .kanshui-switch)::before { background: radial-gradient(ellipse, #1d0a10a6, #15071369 34%, transparent 70%); }
+[data-element="fire"] .spell-water-mark { color: #ffcf8e; filter: drop-shadow(0 2px 4px #230909); }
+[data-element="fire"] .spell-category { border-color: #ecc89266; }
+[data-element="fire"] .spell-ripple::before { background: radial-gradient(ellipse, #ff873ba8, transparent 68%); }
+[data-element="fire"] .spell-ripple::after { background: #ffe5a1; box-shadow: 0 0 12px 3px #ff651e82; }
+[data-element="fire"] .spell-ripple i { width: 3px; height: 6px; border: 0; background: #ffc06b; border-radius: 70% 0; animation-name: fire-spark; }
+[data-element="fire"] .kanshui-reading { background: #291a1c; border-color: #c0885e77; scrollbar-color: #a36d48 #291a1c; }
+@keyframes fire-spark {
+  0% { transform: translate(-3px, 2px) scale(.4); opacity: 0; }
+  24% { transform: translate(3px, -4px) rotate(30deg); opacity: 1; }
+  100% { transform: translate(-8px, -25px) scale(.3); opacity: 0; }
+}
+
 @keyframes water-ring { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 17% { opacity: .65; } 100% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } }
 @keyframes surface { from { opacity: .55; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes name-reveal { from { opacity: .35; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
 .is-paused .spell-ripple i { animation-play-state: paused; }
 .is-paused .kanshui-spell-title { animation: none; }
+
+@media (min-width: 769px) and (max-width: 880px) {
+  .kanshui-header { padding-inline: 24px; }
+  .kanshui-location { gap: 5px; }
+}
 
 @media (max-width: 768px) {
   .kanshui-app { min-height: 560px; }
@@ -143,8 +198,7 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
   .kanshui-brand { font-size: .87rem; letter-spacing: .15em; gap: 10px; }
   .kanshui-brand-mark { width: 31px; height: 33px; font-size: 1.3rem; }
   .kanshui-location { top: 62px; width: min(88vw, 360px); justify-content: space-between; gap: 0; font-size: .8rem; }
-  .kanshui-location span { display: none; }
-  .kanshui-location button { flex: 1; }
+  .kanshui-location button { flex: 1; min-width: 0; letter-spacing: .09em; }
   .kanshui-header::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -68px; background: linear-gradient(#06152366, #06152366 58%, transparent); pointer-events: none; }
   .kanshui-archive-button { font-size: .72rem !important; gap: 8px; }
   .kanshui-intro { left: 7%; top: 23%; gap: 14px; }
@@ -154,7 +208,9 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
   .kanshui-seal { display: none; }
   .kanshui-spells { left: 5%; right: 5%; bottom: 17%; }
   .kanshui-spell { width: 16.66%; padding: 4px 2px 24px; gap: 8px; }
-  .spell-name { font-size: clamp(1.4rem, 4.3vw, 1.9rem); letter-spacing: .14em; }
+  .spell-inscription { font-size: clamp(1.4rem, 4.3vw, 1.9rem); }
+  .spell-name { letter-spacing: .14em; }
+  .spell-status { font-size: .68rem; letter-spacing: 0; }
   .spell-water-mark { width: 24px; height: 24px; }
   .spell-ripple i { width: 48px; height: 12px; }
   .kanshui-invitation { font-size: .71rem; gap: 12px; bottom: 10%; }
@@ -169,11 +225,11 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
   .kanshui-switch::before { inset: -45% -34%; }
   .kanshui-spell-title h1 { font-size: 2.3rem; }
   .kanshui-spell-title p { color: #f3efd9; text-shadow: 0 1px 3px #03101b, 0 2px 9px #03101b; font-size: .7rem; letter-spacing: .12em; }
-  .kanshui-performance { left: 7%; right: 7%; bottom: 20%; }
+  .kanshui-performance { left: 7%; right: 7%; bottom: max(20%, 12% + 60px); }
   .kanshui-performance p { font-size: .8rem; letter-spacing: .08em; }
   .kanshui-switch { top: auto; bottom: 12%; left: 5%; right: 5%; flex-direction: row; justify-content: space-between; gap: 0; }
-  .kanshui-switch button { flex-direction: column; justify-content: center; flex: 1; gap: 7px; font-size: .71rem; min-height: 44px; padding: 4px; letter-spacing: 0; }
-  .kanshui-switch .switch-dot { order: 1; }
+  .kanshui-switch button { flex-direction: column; justify-content: flex-start; flex: 1; gap: 4px; font-size: .71rem; min-height: 44px; padding: 2px 0; letter-spacing: 0; white-space: nowrap; }
+  .kanshui-switch small { letter-spacing: 0; }
   .is-manifesting .kanshui-chapter { display: none; }
   .is-manifesting .kanshui-controls { width: 100%; justify-content: space-between; }
   .kanshui-reading { padding: 22px; }
@@ -183,7 +239,7 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
   .kanshui-intro { top: 20%; gap: 13px; }
   .kanshui-intro h1 { font-size: 3rem; }
   .kanshui-spell { gap: 5px; padding-bottom: 18px; }
-  .spell-name { font-size: 1.35rem; }
+  .spell-inscription { font-size: 1.35rem; }
   .spell-water-mark { width: 20px; height: 20px; }
   .kanshui-header { padding-block: 9px; }
   .kanshui-location { top: 9px; }
@@ -201,8 +257,8 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
 @media (orientation: landscape) and (max-height: 560px) {
   .kanshui-app { min-height: 310px; }
   .kanshui-header, .kanshui-footer { padding: 3px 24px; }
-  .kanshui-location { top: 3px; width: clamp(230px, 45vw, 360px); justify-content: space-between; font-size: .76rem; gap: 0; }
-  .kanshui-location span, .kanshui-seal, .kanshui-invitation, .spell-water-mark, .spell-category, .kanshui-header::before { display: none; }
+  .kanshui-location { top: 3px; width: min(410px, 100vw - 150px); justify-content: space-between; font-size: .76rem; gap: 0; }
+  .kanshui-seal, .kanshui-invitation, .spell-water-mark, .spell-category, .kanshui-header::before { display: none; }
   .kanshui-brand > span:last-child, .kanshui-archive-button span { display: none; }
   .kanshui-archive-button { min-width: 44px; justify-content: center; }
   .kanshui-intro { top: 23%; left: 6%; }
@@ -210,7 +266,7 @@ body:has(.kanshui-app:not([hidden])) { min-width: 0; }
   .kanshui-intro p { font-size: .65rem; }
   .kanshui-spells { bottom: 14%; }
   .kanshui-spell { padding-bottom: 11px; }
-  .spell-name { font-size: min(1.35rem, 6.3vh); }
+  .spell-inscription { font-size: min(1.35rem, 6.3vh); }
   .kanshui-spell-title { left: 6%; top: 31%; }
   .kanshui-spell-title h1 { font-size: 1.8rem; }
   .kanshui-back { top: 46px; left: 21px; }

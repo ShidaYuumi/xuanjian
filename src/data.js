@@ -130,6 +130,17 @@ const groupMeta = {
   },
 };
 
+// 共用观想入口的两个名字仍各有典籍和法相。
+const waterRelations = [
+  { name: '入坎窞', other: '据岭中', kind: '异名', note: '入坎窞在江南又称据岭中，两名同指一道神通。' },
+  { name: '浩瀚海', other: '泾龙王', kind: '一体两面', note: '浩瀚海与泾龙王一体两面。夺渊之变后，广浚湖受江得渊，化为浩瀚海，养命蛟走水入江，化为泾龙王。' },
+  { name: '广浚湖', other: '养命蛟', kind: '一体两面', status: '已被夺', note: '广浚湖与养命蛟一体两面。府水的浩瀚之能已被坎水夺去，两面分别化为浩瀚海与泾龙王。' },
+  { name: '诸合还', note: '旧表将雾回阴与诸合还合列，两者的上下位关系尚无定论。' },
+  { name: '雾回阴', status: '疑为下位', note: '雾回阴疑为诸合还的下位神通。截至第 1496 章的资料表将两者合列，以红字标为推测。更新至第 1608 章时，两者已分列。' },
+  { name: '天下覆', status: '已失', note: '渌水失去倾覆之能后，天下覆化为如重浊。此处观想的是渌水尚能覆舟时的旧法。' },
+  { name: '如重浊', note: '渌水失去倾覆之能后，天下覆化为如重浊。' },
+];
+
 // 构造道统体系数据
 export const daoGroups = rawData['观道'].map((guanDao) => {
   const meta = groupMeta[guanDao['名称']] ?? {
@@ -162,6 +173,9 @@ export const daoGroups = rawData['观道'].map((guanDao) => {
 
       const spells = (dao['神通'] || []).map((s) => ({
         name: s['名称'],
+        relation: subGroup['名称'] === '水'
+          ? waterRelations.find(r => r.name === s['名称'] || r.other === s['名称'])
+          : undefined,
         alias: s['下位古称别称替参'] || '',
         category: s['神通类别'] || [],
         gongfa: s['功法'] || [],

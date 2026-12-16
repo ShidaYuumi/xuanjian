@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import Scene from './kanshui/Scene.jsx';
-import { kanshui, waterDaos } from './kanshui/spells.js';
+import Scene from './scene/Scene.jsx';
+import { defaultDao, groupForDao, groups } from './scene/registry.js';
 import './styles.css';
-import './kanshui/styles.css';
+import './scene/styles.css';
 
 const AtlasArchive = lazy(() => import('./AtlasArchive.jsx'));
 
@@ -14,12 +14,9 @@ const sealPaths = {
   长云暗: 'M5 23q-4-9 7-10 5-12 15-5 4 2 4 7m-13 8q-7-8 2-9 6 0 4 6 11-11 16-1 3 7-9 7H7m-4 5h22q6 0 4 5-3 5-6-1m-11 1h3m19-5 3 1',
   恨江去: 'M13 4q23 5 8 13C1 27 38 20 29 32l-8 7M7 37c7-10 16-6 7-13C4 16 33 13 13 4m17 8q6 2 0 6m-23 9 1 1m26-1q6 3 2 7',
   位从险: 'M2 31 11 6l5 8-2 10m28 7L34 6l-6 8 2 10M11 14l-3 13m25-13 3 13M7 34q7-9 15-3t15 3M17 37h10M18 25q-2-7 4-12 6 5 4 12',
-  据岭中: 'M5 33 15 8l6 12m7 0 5-11 7 15M10 25q6-6 12 0m-8 8q6 4 12 0M22 4v8',
-  泾龙王: 'M6 30q8-14 16-8t14-6M8 34q8-5 16 0t12-3M17 15l4-7 5 6-3 6m-8 2h4',
-  养命蛟: 'M8 29q6-10 14-6t12-5M10 34q5-4 11 0t12-1M14 18q4-7 10-4t8-1M18 9l2 4 4-2',
   雾回阴: 'M5 22q-3-9 7-9 4-8 14-4 7 2 6 10m-22 4h22q6 0 4 5-2 4-6 0m-20-2q7-3 13 0m8 4 4 2',
-  照夭胎: 'M22 5q11 9 6 20t-14 9q-9-6-4-17t12-12Zm-5 20q5-3 10 0M16 19l3 3-3 3',
-  天下覆: 'M4 28q9-6 17-2t19-1M7 35q10 4 22 0M13 17h14l-3 7H16l-3-7Zm4-9 8 4m-2-7 4 7',
+  照夭胎: 'M22 3C12 3 5 26 13 33q9 8 18 0C39 26 32 3 22 3ZM22 11a3 3 0 1 0 .1 0M16 28q6-19 12 0M5 17C-3 28 43 32 39 18M15 39q7 3 14 0',
+  天下覆: 'M3 27C14 18 9 5 25 5q11 0 12 12-4-6-10-3t-3 9M4 34q7-5 17 1t19-2M10 25l20 7 7-4-25-9m6 3 3-5 12 4-2 5M6 18q7-4 8-12',
   朝寒雨: 'M14 22a9 9 0 1 1 17 0M22 3v4M6 10l4 4m28-4-4 4M3 22h38M9 27l-3 6m13-6-5 11m15-11-4 8m13-8-6 12',
   合黎渊: 'M22 3C22 7 15 12 15 17a7 7 0 1 0 14 0C29 12 22 7 22 3Zm-3 14q0 3 3 3M11 24C-8 30 17 36 34 32q12-4-1-8m-16 4q6 2 11 0M11 36q10 4 20 0',
   宿穷冬: 'M22 3v38M6 12l32 20M6 32l32-20M17 7l5 5 5-5m-10 30 5-5 5 5M6 18l7-2-1-7m20 26-1-7 7-2m-32 0 7 2-1 7m20-26-1 7 7 2',
@@ -38,6 +35,29 @@ const sealPaths = {
   清夕雨: 'M28 4q-4 11 9 12-4 5-9 4M7 24q-8-7 2-11 5-10 14-1l2 6q10-2 12 6H7Zm6 5-4 7m13-7-5 11m14-11-4 7m12-9-5 11',
   丑癸藏: 'M4 9q8-6 18 0t18 0M4 16q8-6 18 0t18 0M4 23q8-6 18 0t18 0M4 30q8-6 18 0t18 0M14 35q8 8 16 2',
   洗劫露: 'M22 3C19 13 9 19 9 27a13 13 0 0 0 26 0C35 19 25 13 22 3ZM4 16c-9 13 35 24 37 10q1-4-5-7M22 17l1 5 5 2-5 1-1 5-2-5-4-1 4-2Z',
+  顺平征: 'M10 40V5l2-2 2 2-2 3M11 10c10-8 18 7 28 0l-7 8 6 7c-10 7-17-8-27-1M21 12v8m-4-5 10 2M5 39h15',
+  位从罗: 'M5 8h34M5 13h34M5 20h11m12 0h11M5 25h11m12 0h11M5 32h34M5 37h34M22 17l-2 6 2 4 2-4Z',
+  大离书: 'M3 19q11 1 19-12 8 13 19 12l-4 3H7ZM8 23v11m6-11v11m16-11v11m6-11v11M19 34v-7h6v7M5 34h34M2 38h40M22 4v4',
+  望日述: 'M13 17a9 9 0 1 1 18 0M22 3v3M5 9l4 3m30-3-4 3M4 20q9-3 18 3 9-6 18-3v16q-9-3-18 3-9-6-18-3ZM22 23v16M9 26h6m14 0h6',
+  九重擭: 'M22 3 3 22l19 19 19-19ZM12 13l19 19m-9-28 18 18M5 22l18 18m9-28L12 32M7 17l20 19m-10 0 20-19M7 27 27 7m-10 0 20 20',
+  折焚尽: 'M23 39 20 24l6-7-3-8m-3 15-9-4-3-8m16 20 9-8 1-8M12 35Q1 30 5 22m27 14q11-8 7-19M16 17q-4-6 2-12m13 8q4-5-1-9',
+  雉离行: 'M21 14q4-10 9-5l-4 2-2 9Q33 9 41 8q-3 16-16 17C21 39 9 30 7 40m13-16Q5 21 3 6q13 5 18 13M9 15l7 5m19-4-7 6M16 26Q4 25 5 33m20-4q-4 9-10 10',
+  天兜火: 'M3 15Q22 44 41 15M6 19q16 42 32 0M12 26l14 11m6-11L18 37M21 24Q8 22 6 6l14 9q0-9 8-8l-4 5 14-6q-3 12-14 15Z',
+  治命神: 'M4 38h36M7 33h30m-27-5h24m-21-5h18m-15-5h12M4 35l13-22m23 22L27 13M22 3l2 5 6 1-6 2-2 5-2-5-6-2 6-1Z',
+  乌从欲: 'M6 30q8-2 11-10Q8 18 3 9q13 1 19 6 4-11 12-6l6 3-8 2Q27 28 14 27l-9 9m18-10 4 7m7-10q-6 8-2 15 10-3 2-15',
+  心期焚: 'M22 39C-6 21 9 7 17 15q5-6 3-12 9 5 7 13 13-10 10 6-1 8-15 17Zm0-6q-8-3 0-14 8 11 0 14Z',
+  兼险夺: 'M10 25V12q2-6 5 0v8-12q2-6 5 0v11V6q3-5 5 0v13-9q3-5 5 0v15l5-6q5-3 5 2l-10 15H15L6 24q-2-6 4-2Zm8 4 4-6 4 6-4 4Z',
+  至命除: 'M9 24a15 15 0 1 1 26 0M14 25V12l8 3 8-3v13M9 20v7h26v-7M19 20h6M14 31h16M9 35h26M4 39h36',
+  焰中乌: 'M10 34Q0 24 10 14l3 6Q22 12 19 3q12 4 12 16l5-6q9 16-3 23M12 39q10-8 9-13L9 22q8-2 15 1 3-8 10-1l-4 1q-1 10-14 16',
+  牡煞火: 'M9 35 32 5l7-2-1 7-24 28M8 25l12 11M5 40l7-8M7 19Q1 9 14 3q-3 5 2 6l-7 10m18 20q9-2 8-15-3 6-7 6Z',
+  韬无灾: 'M5 21h34v15H5ZM3 16h38v5H3ZM11 21v15m22-15v15M19 21v6h6v-6M16 15q-3-5 5-12-1 7 4 7l3-4q3 6 0 9',
+  高陵父: 'M22 31 19 9l3-6 3 6ZM17 32 8 14l1-7 5 5Zm10 0 9-18-1-7-5 5ZM13 34 4 23l-1-5 5 3Zm18 0 9-11 1-5-5 3ZM10 39q12-7 24 0',
+  受灴龠: 'M6 24V10h6v14m2 0V5h5v19m3 0V9h5v15m2 0V4h5v20m2 0V13h4v11M3 24h38v5H3ZM7 29v8h31v-8m-23 0v8m7-8v8m8-8v8',
+  燔旧室: 'M3 20Q14 18 20 7l-3 13H3Zm22-12q6 10 16 11l-13 5ZM7 23l-3 12m12-12-2 10m15-6 3 8m3-10 5 8M3 39h12m11-2 13 3M24 4l-3 18 4 3-5 15',
+  天下熯: 'M5 15Q22 2 39 15M9 14l2 13 11 11 11-11 2-13M13 18l6 4h-4Zm18 0-6 4h4ZM19 28q3-3 6 0M22 23v-8M6 29Q1 23 4 19m34 10q5-6 2-10M22 6V2',
+  白樆心: 'M22 4v9m-4-5 4 3 4-3M4 15l9 5m-8-1 4-1-1-6m32 3-9 5m8-1-4-1 1-6M22 37C5 33 20 24 21 15q17 18 1 22Zm-10-6-7 5m27-5 7 5',
+  布燥使: 'M17 11a5 5 0 1 0 10 0 5 5 0 1 0-10 0ZM17 17q-9 3-12 16l10-5-4 10h22l-4-10 10 5q-3-13-12-16m-8 3 3 10 3-10M6 21q-5-7 4-14m28 14q5-7-4-14',
+  秉灴夏: 'M6 35Q0 14 22 4q22 10 16 31M11 36Q5 26 16 16l1 9q6-3 6-14 10 9 4 19l5-8q7 12-10 18-7-8-1-12',
 };
 
 function Icon({ name, ...props }) {
@@ -53,19 +73,26 @@ function Icon({ name, ...props }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name]}</svg>;
 }
 
+function spellLabel(spell) {
+  const { status, kind, other } = spell.relation ?? {};
+  return [spell.name, status, kind, other].filter(Boolean).join('，');
+}
+
 function Reading({ dao, spell, onClose, onArchive }) {
   const ref = useRef(null);
+  const category = spell.category.length ? spell.category.map(name => `${name}神通`).join(' / ') : dao.tierLabel.replace(' · ', '');
   useEffect(() => {
     const previous = document.activeElement;
     ref.current.showModal();
     return () => { if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
-  return <dialog className="kanshui-reading" ref={ref} aria-labelledby="reading-title"
+  return <dialog className="kanshui-reading" ref={ref} aria-labelledby="reading-title" data-status={spell.relation?.status}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === ref.current) onClose(); }}>
     <header><h2 id="reading-title">{spell.name}</h2><button onClick={onClose} aria-label="收起记载" autoFocus><Icon name="close" /></button></header>
-    <p className="reading-origin">{dao.name} · {spell.category.length ? spell.category.map(name => `${name}神通`).join(' / ') : dao.tierLabel.replace(' · ', '')}</p>
-    <h3>收录记载</h3><p>{spell.description}</p>
+    <p className="reading-origin">{[dao.name, category, spell.relation?.status, spell.relation?.kind].filter(Boolean).join(' · ')}</p>
+    {spell.relation && <p>{spell.relation.note}</p>}
+    <h3>收录记载</h3><p>{spell.description || '资料表暂未收录具体介绍。'}</p>
     {spell.gongfa.length > 0 && <><h3>传承功法</h3><p>{spell.gongfa.join('、')}</p></>}
     <h3>本次观想</h3><p>{spell.interpretation}</p>
     <button className="reading-archive" onClick={onArchive}>打开完整典籍<Icon name="arrow" /></button>
@@ -73,8 +100,10 @@ function Reading({ dao, spell, onClose, onArchive }) {
 }
 
 function App() {
-  const [dao, setDao] = useState(kanshui);
+  const [dao, setDao] = useState(defaultDao);
   const { spells } = dao;
+  const activeGroup = groupForDao(dao.name);
+  const daos = activeGroup.daos;
   const [active, setActive] = useState(null);
   const [replay, setReplay] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -119,7 +148,7 @@ function App() {
   }
 
   return <>
-  <main hidden={archive} className={`kanshui-app${spell ? ' is-manifesting' : ''}${paused ? ' is-paused' : ''}`}>
+  <main hidden={archive} data-element={dao.element} className={`kanshui-app${spell ? ' is-manifesting' : ''}${paused ? ' is-paused' : ''}`}>
     <Scene dao={dao.name} active={spell?.name ?? null} replay={replay} paused={paused} obscured={reading || archive} onProgress={setProgress} />
     <div className="kanshui-vignette" aria-hidden="true" />
     <header className="kanshui-header">
@@ -127,9 +156,11 @@ function App() {
         <span className="kanshui-brand-mark" aria-hidden="true">玄</span>
         <span>玄鉴仙族</span>
       </a>
-      <nav className="kanshui-location" aria-label="水德道统">
-        <span>水德</span>
-        {waterDaos.map(item => <button key={item.id} onClick={() => chooseDao(item)}
+      <nav className="kanshui-location" aria-label="切换五德与道统">
+        {groups.map(group => <button key={group.key} className="dao-element"
+          aria-pressed={group === activeGroup} onClick={() => { if (group !== activeGroup) chooseDao(group.daos[0]); }}>{group.label}</button>)}
+        <i aria-hidden="true" />
+        {daos.map(item => <button key={item.id} onClick={() => chooseDao(item)}
           aria-current={item === dao ? 'true' : undefined}>{item.name}</button>)}
       </nav>
       <button className="kanshui-archive-button" ref={archiveButton} onClick={openArchive} aria-label="查阅典籍"><Icon name="book" /><span>查阅典籍</span></button>
@@ -141,22 +172,30 @@ function App() {
         <p>{dao.inscription[0]}<br />{dao.inscription[1]}</p>
         <span className="kanshui-seal" aria-hidden="true">{dao.tierLabel.replace(' · ', '')}</span>
       </section>
-      <nav className="kanshui-spells" aria-label={`${dao.name}${dao.count}神通`}>
+      <nav className="kanshui-spells" aria-label={`${dao.name}神通观想`}>
         {spells.map((item, i) => <button key={item.name} ref={node => { buttons.current[i] = node; }}
-          className="kanshui-spell" style={{ '--order': i }} onClick={() => choose(i)} aria-label={`施展${item.name}`}>
+          className="kanshui-spell" data-status={item.relation?.status} style={{ '--order': i }} onClick={() => choose(i)} aria-label={`观想${spellLabel(item)}`}>
           <span className="spell-water-mark" aria-hidden="true">
             <svg viewBox="0 0 44 44"><path d={sealPaths[item.name]} /></svg>
           </span>
-          <span className="spell-name">{item.name}</span>
-          <span className="spell-category">{item.category.join('·')}</span>
+          <span className="spell-inscription">
+            <span className="spell-name">{item.name}</span>
+            {item.relation?.other && <span className="spell-other">{item.relation.kind === '异名' ? '又称' : '蛟相'}{item.relation.other}</span>}
+          </span>
+          <span className="spell-marks">
+            {item.category.length > 0 && <span className="spell-category">{item.category.join('·')}</span>}
+            {item.relation?.status && <span className="spell-status">{item.relation.status}</span>}
+          </span>
           <span className="spell-ripple" aria-hidden="true"><i /><i /><i /></span>
         </button>)}
       </nav>
       <div className="kanshui-invitation"><span />轻点一法，入境观想<span /></div>
     </> : <>
-      <button className="kanshui-back" ref={back} onClick={() => setActive(null)}><Icon name="back" />返回{dao.count}法</button>
-      <section className="kanshui-spell-title" key={spell.name} aria-live="polite">
-        <h1>{spell.name}</h1><p>{spell.motif}</p>
+      <button className="kanshui-back" ref={back} onClick={() => setActive(null)}><Icon name="back" />返回选法</button>
+      <section className="kanshui-spell-title" key={spell.name} aria-live="polite" data-status={spell.relation?.status}>
+        <h1>{spell.name}</h1>
+        {spell.relation?.status && <p className="spell-status">{spell.relation.status}</p>}
+        <p>{spell.relation?.other ? `${spell.relation.kind} · ${spell.relation.other}` : spell.motif}</p>
       </section>
       <div className="kanshui-performance" aria-live="off">
         <span className="performance-phase">{progress.phase}</span>
@@ -164,12 +203,17 @@ function App() {
         <div className="performance-track" role="progressbar" aria-label="神通演出进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.progress * 100)}><i style={{ transform: `scaleX(${progress.progress})` }} /></div>
       </div>
       <nav className="kanshui-switch" aria-label="切换神通">
-        {spells.map(item => <button key={item.name} onClick={() => choose(item.index)} aria-label={`切换至${item.name}`} aria-current={active === item.index ? 'true' : undefined}><span className="switch-dot" /><span>{item.name}</span></button>)}
+        {spells.map(item => <button key={item.name} onClick={() => choose(item.index)} aria-label={`切换至${spellLabel(item)}`}
+          data-status={item.relation?.status} aria-current={active === item.index ? 'true' : undefined}>
+          <span className="switch-dot" />
+          <span>{item.name}</span>
+          {(item.relation?.status || item.relation?.other) && <small>{item.relation.status ?? item.relation.other}</small>}
+        </button>)}
       </nav>
     </>}
 
     <footer className="kanshui-footer">
-      <span className="kanshui-chapter">玄鉴 · {dao.name}{dao.count}法</span>
+      <span className="kanshui-chapter">玄鉴 · {dao.name}卷</span>
       <div className="kanshui-controls">
         {spell && <>
           <button onClick={() => setReading(true)}><Icon name="book" /><span>神通记载</span></button>

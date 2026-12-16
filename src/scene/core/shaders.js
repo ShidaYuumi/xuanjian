@@ -119,10 +119,25 @@ export const skyFragment = /* glsl */`
       vec3 disc = mix(uSun * 2.6, vec3(3.1, 2.4, 1.63), smoothstep(-uRadius, uRadius, s.y));
       if (uSky == 3) disc = vec3(1.68, 2.55, 3.3);
       if (uSky == 4) disc = mix(vec3(2.3, 0.39, 0.081), vec3(3.8, 1.8, 0.65), smoothstep(-uRadius, uRadius, s.y));
+      if (uSky >= 5) {
+        color += uSun * (0.16 + lining) * smoothstep(0.18, 0.72, silk) * (1. - smoothstep(0., 0.29, h));
+        if (uSky == 6) color *= 0.54;
+        if (uSky == 7) {
+          color *= 0.44;
+          color += uSun * exp(-abs(distance - uRadius) * 72.) * (0.4 + 1.9 * billow);
+          disc = vec3(0.009, 0.002, 0.006) + uSun * exp(-abs(distance - uRadius) * 520.) * 2.;
+        }
+        if (uSky == 8) { sun = 0.; color *= 0.26; }
+        if (uSky == 9) { sun *= 0.18; color *= 0.42 + bank * 0.42; }
+      }
       color = mix(color, disc, sun * (1. - 0.66 * smoothstep(0.51, 0.77, silk)));
       color += uSun * exp(-abs(s.y) * 17.) * (1. - opening) * silk * 0.43;
     }
     vec3 darkClouds = mix(vec3(0.103, 0.14, 0.17), vec3(0.003, 0.006, 0.016), density);
+    if (uSky >= 5) {
+      darkClouds = mix(vec3(0.12, 0.036, 0.028), vec3(0.008, 0.003, 0.013), density);
+      color *= 1. - smoothstep(0., 0.8, uStorm);
+    }
     color = mix(color, darkClouds * (1.15 - altitude), uStorm);
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
@@ -167,6 +182,37 @@ export const waterFragment = /* glsl */`
     vec2 uv = vReflect.xy / vReflect.w;
     vec3 reflection = texture2D(tDiffuse, clamp(uv + distortion, 0.002, 0.998)).rgb;
     float distanceToEye = length(vWorld - cameraPosition);
+    if (uSky >= 5) {
+      vec2 rock = p * 0.44;
+      float ridge = fbm(rock);
+      float grit = fbm(rock * 5.3 + ridge * 4.);
+      float grain = noise(rock * 58. + grit * 5.);
+      float fissure = abs(fbm(rock * 0.68 + grit * 0.12 + 0.04 * grain) - 0.49);
+      float heat = fbm(rock * 0.59 + uTime * 0.044);
+      float seam = exp(-fissure * 120.) + exp(-fissure * 29.) * 0.18;
+      vec2 tile = abs(fract(p * vec2(0.36, 0.73) + vec2(0.5, 0.)) - 0.5);
+      float edge = smoothstep(0.475, 0.499, max(tile.x, tile.y));
+      vec3 mirror = texture2D(tDiffuse, clamp(uv + vec2(grit - 0.5, grain - 0.5) * 0.028, 0.002, 0.998)).rgb;
+      vec3 ground = uWater * (0.11 + grit * ridge + 0.21 * grain) + mirror * (0.07 + 0.4 * grit * grain);
+      if (uSky == 5) {
+        ground *= 1. - edge * 0.69;
+        seam *= 0.08;
+        seam += 0.48 * exp(-abs(abs(p.x) - 4.16) * 21.);
+      }
+      if (uSky == 6) {
+        vec2 drift = rock * vec2(0.51, 0.32) + uTime * 0.036;
+        float clouds = fbm(drift + 0.68 * fbm(drift * 2.6) + 0.09 * grit);
+        ground = mix(uWater * 0.24, vec3(0.83, 0.44, 0.29), smoothstep(0.21, 0.96, clouds)) + reflection * 0.11;
+        seam = 0.;
+      }
+      float veins = seam * pow(heat, 3.) * (uSky == 7 ? 2.2 : uSky == 9 ? 10. : 7.);
+      ground += vec3(1.32, 0.125, 0.008) * veins + vec3(0.6, 0.32, 0.024) * veins * veins;
+      ground *= 1. - 0.36 * uStorm;
+      gl_FragColor = vec4(mix(ground, uWater, smoothstep(38., 140.,distanceToEye)), 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
     vec3 water = mix(vec3(0.005, 0.022, 0.039), reflection * vec3(0.43, 0.70, 0.75), smoothstep(0., 38., distanceToEye) * 0.55 + 0.32);
     float glints = smoothstep(0.44, 0.74, ripple);
     float moonPath = exp(-abs(p.x - uPath * distanceToEye) * 1.35) * (1. - uStorm) * (1. - uStill);

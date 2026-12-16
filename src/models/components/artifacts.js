@@ -174,6 +174,17 @@ export const artifacts = {
     for (const y of [-0.35, 0.35]) w.cylinder(0.36, 0.36, 0.05, [0, y, 0], 'darkGold', p);
     w.ring(0.12, 0.015, [0, 0.48, 0], 'gold', p);
   },
+  barge(w, p, m) {
+    for (const side of [-1, 1]) {
+      const z = side * 0.15;
+      w.path([[-0.82, 0.16, 0], [-0.56, -0.08, z], [0, -0.13, z], [0.56, -0.08, z], [0.82, 0.24, 0]], 0.081, m, p);
+      w.box([0.56, 0.19, 0.016], [0, 0.14, z], 'sun', p);
+      if (w.high) for (let i = -3; i <= 3; i++) w.box([0.021, 0.27, 0.03], [i * 0.086, 0.14, z], 'ink', p);
+      w.orb(0.051, [side * 0.43, 0.26, 0], 'fire', p);
+    }
+    w.box([0.6, 0.28, 0.28], [0, 0.14, 0], 'darkGold', p);
+    w.roof(1.1, 0.23, 0.45, p);
+  },
   boat(w, p, m) {
     w.path(
       [

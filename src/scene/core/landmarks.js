@@ -3,7 +3,7 @@ import { random } from './spells.js';
 import { noise, worldVertex } from './shaders.js';
 
 // Bake the small architectural details into one draw, including the window lights.
-function masonry() {
+export function masonry() {
   const positions = [], colors = [];
   function quad(a, b, c, d, tint) {
     positions.push(...a, ...b, ...d, ...b, ...c, ...d);

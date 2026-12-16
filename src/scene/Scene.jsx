@@ -6,7 +6,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createWorld } from './world.js';
 import { createSpellEffect } from './effects.js';
-import { ease, spellProgress } from './spells.js';
+import { ease, spellProgress } from './core/spells.js';
+import { groupForDao } from './registry.js';
 
 export default function Scene({ dao, active, replay, paused, obscured, onProgress }) {
   const canvasRef = useRef(null), runtimeRef = useRef(null);
@@ -58,22 +59,22 @@ export default function Scene({ dao, active, replay, paused, obscured, onProgres
       const lerp = !v.paused ? Math.min(1, delta * 2.5) : 0;
       pointer.x += (pointer.targetX - pointer.x) * lerp;
       pointer.y += (pointer.targetY - pointer.y) * lerp;
-      const fishing = current === '溪上翁';
-      const entry = current === null ? 0 : ease(elapsed / (fishing ? 5.2 : 4));
       const narrow = camera.aspect < 0.85;
-      const abyss = current === '入坎窞' ? ease((elapsed - 0.95) / 4.7) : 0;
-      const surge = current === '浩瀚海' ? state.power * Math.sin(elapsed * 2.29 - 1.2) : 0;
-      const rise = (effect?.rise ?? 0) * entry;
-      camera.position.set(pointer.x * (narrow ? 0.18 : 0.65) + abyss * 1.5,
-        3.5 + pointer.y * 0.16 + abyss * 10 + surge * 0.43 + rise,
-        (narrow ? 21 : 18) - entry * (fishing ? 4.5 : 1.5) - abyss * 12 - rise * 0.45);
-      const tilt = current === '入坎窞' ? -12.5 * abyss : current === '恨江去' ? 6.5 : fishing ? 3.3 : effect?.tilt ?? 2.3;
-      camera.lookAt(pointer.x * 0.16, -0.15 + entry * tilt, -28);
+      const group = groupForDao(values.current.dao);
+      const entry = current === null ? 0 : ease(elapsed / (group?.entryDuration?.(current) ?? 4));
+      if (!(current !== null && group?.shot?.(current, { elapsed, state, effect, camera, pointer, ease }))) {
+        const rise = (effect?.rise ?? 0) * entry;
+        camera.position.set(pointer.x * (narrow ? 0.18 : 0.65),
+          3.5 + pointer.y * 0.16 + rise,
+          (narrow ? 21 : 18) - entry * 1.5 - rise * 0.45);
+        camera.lookAt(pointer.x * 0.16, -0.15 + entry * (effect?.tilt ?? 2.3), -28);
+      }
       world.update(time, current, state, narrow, entry);
       effect?.update(elapsed, state, camera, world, pointer);
-      if (current === '佞无晨') canvas.style.filter = `grayscale(${state.power})`;
+      const filter = current === null ? '' : group?.canvasFilter?.(current, state) ?? '';
+      if (filter) canvas.style.filter = filter;
       else if (canvas.style.filter) canvas.style.filter = '';
-      bloom.strength = fishing ? 0.28 + state.lift * 0.1 : 0.28;
+      bloom.strength = current === null ? 0.28 : group?.bloomStrength?.(current, state) ?? 0.28;
       composer.render(delta);
       if (current !== null && statusAt < 8 && (elapsed - statusAt > 0.16 || statusAt < 0)) {
         v.onProgress(state); statusAt = elapsed;

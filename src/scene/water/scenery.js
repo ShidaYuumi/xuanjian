@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { compactThumbnail } from '../models/core/compact.js';
-import { pineTexture } from './landscape.js';
-import { cavern, hangingBoughs, moonBridge, ridge, snowPavilion } from './landmarks.js';
-import { noise, worldVertex } from './shaders.js';
-import { random } from './spells.js';
-import { current, droplets, lotus, pool, precipitation, radiance, tau } from './waterForms.js';
+import { compactThumbnail } from '../../models/core/compact.js';
+import { pineTexture } from '../core/landscape.js';
+import { cavern, hangingBoughs, moonBridge, ridge, snowPavilion } from '../core/landmarks.js';
+import { noise, worldVertex } from '../core/shaders.js';
+import { random } from '../core/spells.js';
+import { current, droplets, radiance, tau } from '../core/forms.js';
+import { lotus, pool, precipitation } from './forms.js';
 
 function winterLake(group, ratio) {
   const snow = precipitation(group, '#e7f1ff', ratio, 1190);
@@ -103,13 +104,15 @@ function openSea(group, ratio, onAssetReady, onAssetError) {
   }, undefined, () => { if (group.parent) onAssetError('海船'); });
   const foam = droplets(group, 780, '#b9eaed', ratio);
   return (time, spell, state, narrow, u) => {
-    const strength = spell ? 1 - state.power : 1;
+    const wind = spell === '雾回阴' ? state.power : 0;
+    const strength = spell ? 1 - state.power + wind : 1;
     fleet.forEach((vessel, i) => {
       const x = [5.9, -14.4, -6.9][i] * (narrow ? 0.45 : 1);
       const z = [-13, -44, -59][i];
       const heave = Math.sin(x * 0.35 + time * 0.7) * 0.27 + Math.sin((-80 - z) * 0.44 - time) * 0.18;
-      vessel.position.set(x + Math.sin(time * 0.074 + i) * (narrow ? 0.7 : 1.9), 0.02 + 0.68 * heave, z);
-      vessel.rotation.set(0.025 * Math.cos(time + i), -0.42 + i * 0.29, 0.033 * Math.sin(time * 0.85 + i));
+      const drift = x + Math.sin(time * 0.074 + i) * (narrow ? 0.7 : 1.9);
+      vessel.position.set(i ? drift : drift * (1 - wind), 0.02 + 0.68 * heave, z);
+      vessel.rotation.set(0.025 * Math.cos(time + i), -0.42 + i * 0.29, 0.033 * Math.sin(time * 0.85 + i) - 0.13 * wind);
       vessel.scale.setScalar((narrow ? 0.78 : 1) * [1, 0.63, 0.53][i] * strength);
       vessel.visible = strength > 0.01;
     });
@@ -229,7 +232,7 @@ function lotusPond(group, ratio) {
     const retreat = spell ? state.power : 0;
     bridge.position.set(narrow ? 0.6 : 2.2, -0.24, -39);
     bridge.scale.setScalar(narrow ? 0.81 : 1);
-    willow.position.set(narrow ? 2.6 : 7.3, 7.7, -5);
+    willow.position.set(narrow ? 2.6 : 7.3, 7.7 + (spell === '天下覆' ? state.power * 7 : 0), -5);
     willow.scale.setScalar(narrow ? 0.66 : 1);
     willow.rotation.z = Math.sin(time * 0.57) * 0.035;
     lamps.forEach((lamp, i) => lamp(time, 0.85, 2.4, i ? 3 : -3, 6.8, 1.4));

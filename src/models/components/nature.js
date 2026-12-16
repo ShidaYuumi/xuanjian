@@ -241,6 +241,32 @@ export const nature = {
         p
       );
   },
+  waterCocoon(w, p, m) {
+    const layers = w.high ? 36 : 14;
+    const section = t => [(0.49 - 0.082 * Math.cos(t)) * Math.sin(t), 0.66 * Math.cos(t)];
+    w.lathe(Array.from({ length: layers + 1 }, (_, i) => section(Math.PI * (1 - i / layers))), [0, 0, 0], m, p);
+    const threadCount = w.high ? 8 : 4;
+    for (let i = 0; i < threadCount; i++) {
+      const points = Array.from({ length: 21 }, (_, j) => {
+        const t = j * Math.PI / 20, [r, y] = section(t), angle = TAU * i / threadCount + 1.47 * t;
+        return [Math.cos(angle) * r, y, Math.sin(angle) * r];
+      });
+      w.path(points, 0.006, i % 4 ? 'silver' : 'gold', p);
+    }
+  },
+  breakingWave(w, p, m) {
+    const count = w.high ? 11 : 5;
+    for (let i = 0; i < count; i++) {
+      const f = i / (count - 1), z = f * 0.7 - 0.35, x = f * 0.39;
+      const crest = 0.49 + 0.18 * Math.sin(4 * f);
+      w.path([
+        [-0.86, -0.52, z], [0.24, -0.46, z], [0.66 + x, -0.15, z],
+        [0.54 + x, 0.35, z], [0.03 + x, crest, z], [-0.42 + x, crest - 0.12, z], [-0.57 + x, crest - 0.35, z],
+      ], w.high ? 0.053 : 0.1, i % 4 ? m : 'jade', p);
+      w.orb(0.055, [-0.57 + x, crest - 0.35, z], 'moon', p);
+      if (w.high) w.orb(0.019, [-0.65 + x, crest - 0.32 + 0.18 * Math.sin(i), z], 'silver', p);
+    }
+  },
   wave(w, p, m) {
     for (let i = 0; i < 4; i++)
       w.path(

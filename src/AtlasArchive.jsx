@@ -182,7 +182,7 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
         <div className="celestial-actions">
           <div className="archive-chip">
             <i />
-            <span>三千大道 · 录 {stats.totalDaos}道 / {stats.totalSpells}神通</span>
+            <span>三千大道 · 录 {stats.totalDaos}道 / {stats.totalSpells}条神通记载</span>
           </div>
           <button className="icon-badge-btn" onClick={() => setShowSources(true)} title="典籍与考据">
             <HelpCircle size={16} />
@@ -323,7 +323,7 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
 
             {/* 神通精细列表 */}
             <div className="drawer-spells-header">
-              <span>所载神通（{selected?.spells.length || 0}道）</span>
+              <span>所载神通（{selected?.spells.length || 0}条）</span>
               <small>点击小星或条目可启闭观想</small>
             </div>
 
@@ -349,6 +349,9 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
                             ))}
                           </span>
                         )}
+                        {(spell.relation?.status || spell.relation?.kind) && (
+                          <span className="spell-alias">{[spell.relation.status, spell.relation.kind].filter(Boolean).join(' · ')}</span>
+                        )}
                         {spell.alias && <span className="spell-alias">替: {spell.alias}</span>}
                         </button>
                         <button
@@ -366,6 +369,7 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
                       {/* 选中的神通展开深度剖析 */}
                       {isSelected && (
                         <div className="drawer-spell-expanded">
+                          {spell.relation && <div className="expanded-row"><span className="expanded-val">{spell.relation.note}</span></div>}
                           {spell.alias && (
                             <div className="expanded-row">
                               <span className="expanded-label">古称替参：</span>
@@ -502,7 +506,7 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
         <section className="library-section" id="library">
           <div className="library-header">
             <div>
-              <span className="section-index">卷帙大典 · 录 {stats.totalSpells} 神通</span>
+              <span className="section-index">卷帙大典 · {stats.totalSpells} 条神通记载</span>
               <h2>诸脉神通万象库</h2>
             </div>
             <div className="library-filter-tools">
@@ -547,6 +551,7 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
                   </div>
                 </div>
                 <h3 className="lib-spell-name">{s.name}</h3>
+                {s.relation && <div className="lib-alias">{s.relation.note}</div>}
                 {s.alias && <div className="lib-alias">替/下：{s.alias}</div>}
                 <p className="lib-desc">{s.description}</p>
                 {s.combat && s.combat.length > 0 && (
@@ -588,6 +593,12 @@ export default function AtlasArchive({ onClose, initialDao, initialSpell }) {
                   setModelStudy({ dao: spellDetailModal.dao, spell: spellDetailModal });
                   setSpellDetailModal(null);
                 }}>展阅神通异象 <Eye size={14} /></button>
+              )}
+              {spellDetailModal.relation && (
+                <div className="modal-info-block">
+                  <strong>【神通沿革】</strong>
+                  <p>{spellDetailModal.relation.note}</p>
+                </div>
               )}
               {spellDetailModal.alias && (
                 <div className="modal-info-block">
